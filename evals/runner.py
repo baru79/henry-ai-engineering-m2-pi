@@ -431,18 +431,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--judge-provider",
         default=None,
-        help="Proveedor del juez de groundedness (default: el mismo LLM de generación).",
+        help=(
+            "Proveedor del juez de groundedness (default: JUDGE_PROVIDER del entorno "
+            "o el mismo LLM de generación)."
+        ),
     )
     parser.add_argument(
         "--judge-model",
         default=None,
-        help="Modelo del juez de groundedness (default: el mismo LLM de generación).",
+        help=(
+            "Modelo del juez de groundedness (default: JUDGE_MODEL del entorno "
+            "o el mismo LLM de generación)."
+        ),
     )
     parser.add_argument(
         "--delay",
         type=float,
-        default=0.0,
-        help="Segundos de pausa entre preguntas (útil para respetar límites de tokens/minuto).",
+        default=None,
+        help=(
+            "Segundos de pausa entre preguntas (default: EVAL_DELAY del entorno o 0; "
+            "útil para respetar límites de requests/tokens por minuto)."
+        ),
     )
     parser.add_argument(
         "--output-dir",
@@ -472,9 +481,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                 dataset=dataset,
                 dataset_name=dataset_path.name,
                 skip_generation=args.skip_generation,
-                judge_provider=args.judge_provider,
-                judge_model=args.judge_model,
-                delay=args.delay,
+                judge_provider=args.judge_provider or settings.JUDGE_PROVIDER,
+                judge_model=args.judge_model or settings.JUDGE_MODEL,
+                delay=settings.EVAL_DELAY if args.delay is None else args.delay,
             )
             all_results.append(result)
             out_file = output_dir / f"{strategy}_top{args.top_k}.json"
@@ -490,6 +499,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Tabla comparativa guardada en: {comparison_file}")
     except (FileNotFoundError, ValueError, GenerationError, LLMProviderError, RuntimeError) as e:
         print(f"Error en la suite de evals: {e}", file=sys.stderr)
+        text = str(e).lower()
+        if isinstance(e, LLMProviderError) and (
+            "429" in text or "rate limit" in text or "exceeded your current quota" in text
+        ):
+            print(
+                "\nSugerencia: el proveedor/modelo alcanzó su cuota o rate limit.\n"
+                "  - Si es cuota diaria (RPD), usá otro modelo con cupo separado, por ejemplo:\n"
+                "      LLM_PROVIDER=groq LLM_MODEL=openai/gpt-oss-20b \\\n"
+                "        python evals/runner.py --strategy section --top-k 5 \\\n"
+                "        --judge-provider groq --judge-model qwen/qwen3.8-27b --delay 13\n"
+                "  - O probá otro proveedor (gemini | openrouter) en .env / variables de entorno.\n"
+                "  - Para evaluar solo retrieval sin LLM: --skip-generation\n"
+                "  - La cuota diaria se renueva según lo indicado en el mensaje del proveedor.",
+                file=sys.stderr,
+            )
         return 1
     return 0
 

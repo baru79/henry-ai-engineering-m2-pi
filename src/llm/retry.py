@@ -53,6 +53,10 @@ def generate_with_retry(
             if suggested is None:
                 suggested = _delay_from_error_message(e)
             if suggested is not None:
+                # Cuota diaria agotada (p. ej. retry in 14h): no tiene sentido esperar
+                # ni reintentar en esta corrida; se propaga el error de inmediato.
+                if suggested > settings.API_RETRY_MAX_DELAY:
+                    raise
                 delay = max(delay, suggested)
             delay = min(max(0.0, delay), settings.API_RETRY_MAX_DELAY)
             time.sleep(delay)

@@ -56,6 +56,12 @@ class Settings:
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "groq").lower().strip()
     LLM_MODEL: Optional[str] = os.getenv("LLM_MODEL") or None
 
+    # --- Juez de groundedness y pacing de evals (opcionales) ---
+    # Permiten usar un modelo distinto para el juez (p. ej. otro cupo del free tier).
+    JUDGE_PROVIDER: Optional[str] = (os.getenv("JUDGE_PROVIDER") or "").lower().strip() or None
+    JUDGE_MODEL: Optional[str] = os.getenv("JUDGE_MODEL") or None
+    EVAL_DELAY: float = max(0.0, float(os.getenv("EVAL_DELAY", "0")))
+
     GROQ_API_KEY: Optional[str] = os.getenv("GROQ_API_KEY")
     GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY")
     OPENROUTER_API_KEY: Optional[str] = os.getenv("OPENROUTER_API_KEY")

@@ -199,8 +199,10 @@ Todas las variables están documentadas en `.env.example`; las credenciales se l
 
 | Variable | Default | Descripción |
 |---|---|---|
-| `LLM_PROVIDER` | `groq` | Proveedor del LLM de generación y del juez: `groq` \| `gemini` \| `openrouter` |
-| `LLM_MODEL` | `openai/gpt-oss-120b` | Modelo del proveedor elegido (Gemini: `gemini-3.8-flash`; OpenRouter: `openrouter/free`) |
+| `LLM_PROVIDER` | `groq` | Proveedor del LLM de generación: `groq` \| `gemini` \| `openrouter` |
+| `LLM_MODEL` | `openai/gpt-oss-120b` | Modelo del proveedor elegido (Groq: `openai/gpt-oss-120b` \| `openai/gpt-oss-20b`; Gemini: `gemini-3.8-flash`; OpenRouter: `openrouter/free`) |
+| `JUDGE_PROVIDER` / `JUDGE_MODEL` | `groq` / `qwen/qwen3.8-27b` | Proveedor y modelo del juez de groundedness en las evals. Si se omiten, el juez usa el mismo LLM de generación. Usar otro modelo separa los cupos del free tier |
+| `EVAL_DELAY` | `13` | Segundos de pausa entre preguntas en las evals (evita el límite de 8.000 tokens/minuto de Groq free tier; `0` = sin pausa) |
 | `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | — | Claves de API. **`GEMINI_API_KEY` es obligatoria siempre** (embeddings) |
 | `API_MAX_RETRIES`, `API_RETRY_BASE_DELAY`, `API_RETRY_MAX_DELAY`, `API_REQUEST_TIMEOUT` | `6`, `1.0`, `45.0`, `60.0` | Reintentos con backoff ante 429/5xx/timeouts |
 | `MAX_RETRIES` | `2` | Reintentos si el LLM no devuelve un JSON válido |
@@ -219,16 +221,31 @@ Todas las variables están documentadas en `.env.example`; las credenciales se l
 > tiers son acotados:
 >
 > - Gemini `gemini-3.8-flash`: 5 requests/minuto y **20 requests/día** por modelo.
-> - Groq `openai/gpt-oss-120b`: 100 requests y 8.000 tokens/minuto por modelo. `openai/gpt-oss-20b`
->   y `qwen/qwen3.8-27b` tienen cupos separados con límites similares.
+> - Groq (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`): **100 requests
+>   por día (RPD)** y 8.000 tokens/minuto (TPM) **por modelo**. La cuota es independiente
+>   para cada modelo.
 >
 > Por eso los resultados de este README se generaron con **generación = Groq
 > `openai/gpt-oss-20b`** y **juez = Groq `qwen/qwen3.8-27b`** (modelos distintos → juez
-> independiente y cupos de rate limit separados), con `--delay 13` segundos entre preguntas
-> y los reintentos de `.env.example`. El comando exacto está en la
-> [sección 8](#8-resultados-comparación-de-estrategias-de-chunking). Para consultas
-> individuales o tiers pagas no hace falta pacing: `python evals/runner.py --strategy all --top-k 5`
-> usa para generación y juez el LLM configurado en `.env`.
+> independiente y cupos separados), con `--delay 13` segundos entre preguntas y los
+> reintentos de `.env.example`. El comando exacto está en la
+> [sección 8](#8-resultados-comparación-de-estrategias-de-chunking). `.env.example` ya deja
+> configurados `JUDGE_PROVIDER=groq`, `JUDGE_MODEL=qwen/qwen3.8-27b` y `EVAL_DELAY=13`, por
+> lo que `python evals/runner.py --strategy section --top-k 5` funciona sin flags extra.
+>
+> **Si aparece `429 ... requests per day (RPD)` / `Used 100`**: el modelo configurado en
+> `LLM_MODEL` agotó su cuota diaria (se comparte entre consultas y evals). El runner ahora
+> **falla rápido** ante cuotas diarias (no desperdicia reintentos esperando horas) e imprime
+> alternativas:
+>
+> - cambiar a otro modelo con cupo separado: `LLM_MODEL=openai/gpt-oss-20b` (el juez sigue
+>   en `qwen/qwen3.8-27b`), por ejemplo `LLM_MODEL=openai/gpt-oss-20b python evals/runner.py --strategy section --top-k 5`;
+> - cambiar de proveedor (`LLM_PROVIDER=gemini` u `openrouter`);
+> - evaluar solo retrieval sin LLM: `python evals/runner.py --strategy all --top-k 5 --skip-generation`;
+> - o esperar el reset que indica el mensaje (en Groq, hasta 24 h para el RPD).
+>
+> **Si aparece `ResolutionImpossible`**: es la versión de Python (ver nota arriba); usar
+> Python 3.11–3.13.
 
 ---
 
@@ -335,6 +352,12 @@ python evals/runner.py --strategy section --top-k 5 --limit 5
 python evals/runner.py --strategy all --top-k 5 \
   --judge-provider groq --judge-model qwen/qwen3.8-27b --delay 13
 ```
+
+> Con `.env.example`, `JUDGE_PROVIDER=groq`, `JUDGE_MODEL=qwen/qwen3.8-27b` y
+> `EVAL_DELAY=13` ya vienen configurados en `.env`, por lo que los primeros comandos usan
+> juez separado y pacing automáticamente; los flags `--judge-provider`, `--judge-model` y
+> `--delay` permiten sobrescribirlos. Si el modelo de generación agotó su cuota diaria,
+> cambiá `LLM_MODEL` (ej. `openai/gpt-oss-20b`) o usá otro proveedor.
 
 Los resultados se imprimen en consola y se guardan en
 `evals/results/{strategy}_top{k}.json` y `evals/results/comparison_top{k}.md`.

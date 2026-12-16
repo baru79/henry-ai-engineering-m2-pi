@@ -1,3 +1,6 @@
+# Requiere Python 3.11-3.13 (probado con 3.12).
+# Python 3.14+ falla con ResolutionImpossible: chromadb depende de onnxruntime,
+# que aun no publica wheels para esas versiones.
 # Vector store local persistente
 chromadb>=1.0.0
 

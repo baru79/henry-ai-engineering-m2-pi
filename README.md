@@ -154,16 +154,42 @@ Cada uno tiene ~2.7 KB y está organizado con encabezados `## `:
 
 ## 3. Instalación y configuración
 
-Requisitos: **Python 3.11+** (probado con 3.12) y una API key de **Gemini** (embeddings; y
-opcionalmente como LLM) y/o de **Groq** u **OpenRouter** (LLM).
+Requisitos: **Python 3.11–3.13** (probado con **3.12**) y una API key de **Gemini**
+(embeddings; y opcionalmente como LLM) y/o de **Groq** u **OpenRouter** (LLM).
+
+> **Importante — versión de Python**: `chromadb` depende de `onnxruntime`, que todavía no
+> publica wheels para Python 3.14/3.15. Con esas versiones `pip install -r requirements.txt`
+> falla con `ResolutionImpossible` (no hay distribución de `onnxruntime` para el entorno).
+> Verificá `python3 --version` y usá 3.12 (o 3.11/3.13). Si tu `python3` del sistema es más
+> nuevo, creá el venv con `uv` (recomendado) o con un Python 3.12 instalado:
 
 ```bash
-git clone <url-del-repo>
-cd PI
-python3 -m venv .venv
+git clone https://github.com/baru79/henry-ai-engineering-m2-pi.git
+cd henry-ai-engineering-m2-pi
+cp .env.example .env        # completar las API keys en .env
+```
+
+**Opción A — con `uv` (recomendada si tu `python3` es 3.14+):**
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+source .venv/bin/activate
+```
+
+**Opción B — con `pip` y Python 3.12 explícito:**
+
+```bash
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env        # completar las API keys en .env
+```
+
+Comprobación rápida:
+
+```bash
+python --version            # debe mostrar Python 3.12.x (o 3.11.x / 3.13.x)
+python -c "import chromadb; print(chromadb.__version__)"
 ```
 
 ### Variables de entorno
@@ -727,9 +753,10 @@ verificado por el juez como métrica separada.
 ## 12. Reproducibilidad: checklist
 
 ```bash
-# 0) Entorno limpio
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+# 0) Entorno limpio (Python 3.11–3.13; en esta máquina se usó 3.12 vía uv)
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+source .venv/bin/activate
 cp .env.example .env    # completar GEMINI_API_KEY (+ LLM: GROQ_API_KEY o GEMINI_API_KEY)
 
 # 1) Ingesta desde cero (crea data/chroma/ y las dos colecciones)

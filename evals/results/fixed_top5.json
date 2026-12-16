@@ -1,0 +1,1476 @@
+{
+  "strategy": "fixed",
+  "top_k": 5,
+  "dataset": "dataset.jsonl",
+  "run_at": "2026-12-16T19:16:50+00:00",
+  "config": {
+    "retrieval": {
+      "method": "RRF (Reciprocal Rank Fusion)",
+      "rrf_k": 60,
+      "candidate_pool": 10,
+      "vector": "Chroma cosine (gemini-embedding-001, 768 dims)",
+      "lexical": "BM25Okapi"
+    },
+    "generation_prompt": "generation_v1",
+    "judge_prompt": "judge_groundedness_v1",
+    "llm": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b"
+    },
+    "judge_llm": {
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b"
+    }
+  },
+  "summary": {
+    "n_questions": 31,
+    "n_answerable": 27,
+    "n_out_of_scope": 4,
+    "retrieval": {
+      "precision_at_k": 0.4815,
+      "recall_at_k": 0.9815,
+      "hit_rate_at_k": 1.0,
+      "mrr_at_k": 0.963
+    },
+    "generation": {
+      "groundedness_mean": 1.0,
+      "grounded_rate": 1.0,
+      "abstention_rate_on_answerable": 0.0
+    },
+    "rejection": {
+      "rejection_accuracy": 1.0,
+      "correct_rejections": 4,
+      "out_of_scope_questions": 4,
+      "false_answers": 0
+    }
+  },
+  "by_type": {
+    "cruce_documentos": {
+      "n_questions": 5,
+      "n_answerable": 5,
+      "n_out_of_scope": 0,
+      "retrieval": {
+        "precision_at_k": 0.68,
+        "recall_at_k": 0.9,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      "generation": {
+        "groundedness_mean": 1.0,
+        "grounded_rate": 1.0,
+        "abstention_rate_on_answerable": 0.0
+      },
+      "rejection": {
+        "rejection_accuracy": null,
+        "correct_rejections": 0,
+        "out_of_scope_questions": 0,
+        "false_answers": 0
+      }
+    },
+    "directa": {
+      "n_questions": 10,
+      "n_answerable": 10,
+      "n_out_of_scope": 0,
+      "retrieval": {
+        "precision_at_k": 0.44,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      "generation": {
+        "groundedness_mean": 1.0,
+        "grounded_rate": 1.0,
+        "abstention_rate_on_answerable": 0.0
+      },
+      "rejection": {
+        "rejection_accuracy": null,
+        "correct_rejections": 0,
+        "out_of_scope_questions": 0,
+        "false_answers": 0
+      }
+    },
+    "distractor_cercano": {
+      "n_questions": 6,
+      "n_answerable": 6,
+      "n_out_of_scope": 0,
+      "retrieval": {
+        "precision_at_k": 0.4333,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0
+      },
+      "generation": {
+        "groundedness_mean": 1.0,
+        "grounded_rate": 1.0,
+        "abstention_rate_on_answerable": 0.0
+      },
+      "rejection": {
+        "rejection_accuracy": null,
+        "correct_rejections": 0,
+        "out_of_scope_questions": 0,
+        "false_answers": 0
+      }
+    },
+    "fuera_de_alcance": {
+      "n_questions": 4,
+      "n_answerable": 0,
+      "n_out_of_scope": 4,
+      "retrieval": {
+        "precision_at_k": null,
+        "recall_at_k": null,
+        "hit_rate_at_k": null,
+        "mrr_at_k": null
+      },
+      "generation": {
+        "groundedness_mean": null,
+        "grounded_rate": null,
+        "abstention_rate_on_answerable": null
+      },
+      "rejection": {
+        "rejection_accuracy": 1.0,
+        "correct_rejections": 4,
+        "out_of_scope_questions": 4,
+        "false_answers": 0
+      }
+    },
+    "sinonimo": {
+      "n_questions": 6,
+      "n_answerable": 6,
+      "n_out_of_scope": 0,
+      "retrieval": {
+        "precision_at_k": 0.4333,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 0.8333
+      },
+      "generation": {
+        "groundedness_mean": 1.0,
+        "grounded_rate": 1.0,
+        "abstention_rate_on_answerable": 0.0
+      },
+      "rejection": {
+        "rejection_accuracy": null,
+        "correct_rejections": 0,
+        "out_of_scope_questions": 0,
+        "false_answers": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "q01",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Con cuánta anticipación tengo que pedir las vacaciones?",
+      "retrieved_ids": [
+        "hr_policies.md_0",
+        "hr_policies.md_9",
+        "hr_policies.md_8",
+        "hr_policies.md_4",
+        "hr_policies.md_6"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo"
+      ],
+      "system_answer": "Debes solicitar las vacaciones con al menos 15 días de anticipación. [hr_policies.md_0]",
+      "cited_chunk_ids": [
+        "hr_policies.md_0"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_0",
+          "hr_policies.md_1"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La afirmación de que se deben solicitar las vacaciones con al menos 15 días de anticipación está explícitamente respaldada por el chunk citado (hr_policies.md_0), que indica: 'Las solicitudes deben ingresarse en el portal de People con al menos 15 días de anticipación.'"
+      }
+    },
+    {
+      "id": "q02",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Cuántos días corridos de vacaciones anuales le corresponden a un empleado con más de 6 meses en Nubbix?",
+      "retrieved_ids": [
+        "hr_policies.md_0",
+        "hr_policies.md_1",
+        "hr_policies.md_5",
+        "hr_policies.md_7",
+        "hr_policies.md_9"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "hr_policies.md :: Cumpleaños y Reconocimientos",
+        "hr_policies.md :: Feriados y Días No Laborables"
+      ],
+      "system_answer": "14 días corridos de vacaciones anuales. [hr_policies.md_0]",
+      "cited_chunk_ids": [
+        "hr_policies.md_0"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_0",
+          "hr_policies.md_1"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que corresponden 14 días corridos de vacaciones anuales a un empleado con más de 6 meses. El chunk citado [hr_policies.md_0] establece textualmente: 'Todos los empleados con más de 6 meses en Nubbix tienen derecho a 14 días corridos de vacaciones anuales.' La afirmación está completamente respaldada por la fuente."
+      }
+    },
+    {
+      "id": "q03",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Hasta qué día del mes puedo cargar una rendición de gastos?",
+      "retrieved_ids": [
+        "finance_processes.md_1",
+        "hr_policies.md_9",
+        "finance_processes.md_0",
+        "finance_processes.md_4",
+        "finance_processes.md_3"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes",
+        "finance_processes.md :: Solicitud de Compras de Insumos y Licencias"
+      ],
+      "system_answer": "Las rendiciones deben ser cargadas en la plataforma ExpenseHub antes del día 25 de cada mes. [finance_processes.md_1]",
+      "cited_chunk_ids": [
+        "finance_processes.md_1"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_0",
+          "finance_processes.md_1",
+          "finance_processes.md_2"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que las rendiciones deben cargarse antes del día 25. El chunk citado [finance_processes.md_1] contiene textualmente: 'Las rendiciones deben ser cargadas en la plataforma ExpenseHub antes del día 25 de cada mes.' Por lo tanto, la afirmación está completamente sostenida por la evidencia."
+      }
+    },
+    {
+      "id": "q04",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Cuál es el SLA de primera respuesta para un incidente crítico?",
+      "retrieved_ids": [
+        "it_manual.md_6",
+        "it_manual.md_7",
+        "it_manual.md_3",
+        "it_manual.md_0",
+        "it_manual.md_2"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Seguridad de Datos y Backups",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Equipos de Trabajo y Hardware",
+        "it_manual.md :: Solicitud de Accesos y Permisos",
+        "it_manual.md :: Equipos de Trabajo y Hardware"
+      ],
+      "system_answer": "El SLA de primera respuesta para un incidente crítico es de 2 horas hábiles. [it_manual.md_6] [it_manual.md_7]",
+      "cited_chunk_ids": [
+        "it_manual.md_6",
+        "it_manual.md_7"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "it_manual.md_5",
+          "it_manual.md_6",
+          "it_manual.md_7",
+          "it_manual.md_8"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La afirmación de que el SLA de primera respuesta para incidentes críticos es de 2 horas hábiles se encuentra textualmente en el chunk it_manual.md_6."
+      }
+    },
+    {
+      "id": "q05",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Cuál es el monto máximo diario permitido para almuerzo o cena corporativa en viajes?",
+      "retrieved_ids": [
+        "finance_processes.md_0",
+        "finance_processes.md_1",
+        "finance_processes.md_6",
+        "hr_policies.md_3",
+        "hr_policies.md_1"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Licencias y Vacaciones"
+      ],
+      "system_answer": "El monto máximo diario permitido para almuerzo o cena corporativa en viajes es de $25,000 ARS. [finance_processes.md_0] [finance_processes.md_1]",
+      "cited_chunk_ids": [
+        "finance_processes.md_0",
+        "finance_processes.md_1"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_0",
+          "finance_processes.md_1",
+          "finance_processes.md_2"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que el monto máximo diario es de $25,000 ARS. Esta información se encuentra explícitamente en el chunk finance_processes.md_0 ('El monto máximo diario permitido para almuerzo/cena corporativa en viajes es de $25,000 ARS') y se repite parcialmente en finance_processes.md_1. Por lo tanto, la afirmación está completamente sostenida por las fuentes citadas."
+      }
+    },
+    {
+      "id": "q06",
+      "type": "directa",
+      "answerable": true,
+      "question": "Cuando un colaborador deja Nubbix, ¿en cuánto tiempo IT desactiva todos sus accesos?",
+      "retrieved_ids": [
+        "it_manual.md_8",
+        "it_manual.md_2",
+        "it_manual.md_0",
+        "it_manual.md_7",
+        "it_manual.md_1"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Equipos de Trabajo y Hardware",
+        "it_manual.md :: Solicitud de Accesos y Permisos",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Solicitud de Accesos y Permisos"
+      ],
+      "system_answer": "IT desactiva todos sus accesos dentro de las 24 horas de notificada la baja por People. [it_manual.md_8]",
+      "cited_chunk_ids": [
+        "it_manual.md_8"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "it_manual.md_7",
+          "it_manual.md_8",
+          "it_manual.md_9"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que IT desactiva los accesos dentro de las 24 horas de notificada la baja por People. El chunk citado [it_manual.md_8] contiene textualmente: 'Cuando un colaborador deja Nubbix, IT desactiva todos sus accesos (GitHub, AWS, VPN, Google Workspace) dentro de las 24 horas de notificada la baja por People.' La afirmación está completamente respaldada por el texto."
+      }
+    },
+    {
+      "id": "q07",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Qué aprobación se necesita para comprar software o insumos por menos de USD 200?",
+      "retrieved_ids": [
+        "finance_processes.md_2",
+        "finance_processes.md_3",
+        "finance_processes.md_6",
+        "finance_processes.md_1",
+        "finance_processes.md_5"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "finance_processes.md :: Solicitud de Compras de Insumos y Licencias",
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes"
+      ],
+      "system_answer": "Para compras de software, licencias SaaS o insumos de oficina menores a USD 200 basta con la aprobación del Manager directo. [finance_processes.md_2]",
+      "cited_chunk_ids": [
+        "finance_processes.md_2"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_1",
+          "finance_processes.md_2",
+          "finance_processes.md_3"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta replica textualmente la información contenida en el chunk citado (finance_processes.md_2), especificando correctamente el umbral de USD 200 y la autoridad de aprobación (Manager directo)."
+      }
+    },
+    {
+      "id": "q08",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Cada cuánto se ejecutan los backups de las bases de datos productivas y cuánto tiempo se retienen?",
+      "retrieved_ids": [
+        "it_manual.md_5",
+        "it_manual.md_4",
+        "it_manual.md_1",
+        "finance_processes.md_8",
+        "it_manual.md_3"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Seguridad de Datos y Backups",
+        "it_manual.md :: Políticas de Contraseñas y MFA",
+        "it_manual.md :: Solicitud de Accesos y Permisos",
+        "finance_processes.md :: Bonos y Compensación Variable",
+        "it_manual.md :: Equipos de Trabajo y Hardware"
+      ],
+      "system_answer": "Los backups de las bases de datos productivas se ejecutan automáticamente cada 6 horas y se retienen durante 90 días. [it_manual.md_5]",
+      "cited_chunk_ids": [
+        "it_manual.md_5"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "it_manual.md_4",
+          "it_manual.md_5",
+          "it_manual.md_6"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que los backups se ejecutan cada 6 horas y se retienen por 90 días. El chunk citado [it_manual.md_5] contiene textualmente: 'Los backups de las bases de datos productivas se ejecutan de forma automática cada 6 horas y se retienen por 90 días.' Por lo tanto, todas las afirmaciones están completamente sostenidas por la fuente citada."
+      }
+    },
+    {
+      "id": "q09",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Cuándo se liquidan los bonos por desempeño?",
+      "retrieved_ids": [
+        "finance_processes.md_7",
+        "finance_processes.md_6",
+        "hr_policies.md_6",
+        "finance_processes.md_8",
+        "hr_policies.md_3"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos",
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "finance_processes.md :: Bonos y Compensación Variable",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office"
+      ],
+      "system_answer": "Los bonos por desempeño se liquidan junto con el sueldo de junio y diciembre, calculados semestralmente según objetivos individuales y de equipo. [finance_processes.md_7]",
+      "cited_chunk_ids": [
+        "finance_processes.md_7"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_6",
+          "finance_processes.md_7",
+          "finance_processes.md_8"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que los bonos se liquidan junto con el sueldo de junio y diciembre y que se calculan semestralmente según objetivos individuales y de equipo. El chunk citado [finance_processes.md_7] contiene textualmente: 'Los bonos por desempeño se calculan de forma semestral en base a objetivos individuales y de equipo, y se liquidan junto con el sueldo de junio y diciembre.' Por lo tanto, todas las afirmaciones están completamente respaldadas por la fuente citada."
+      }
+    },
+    {
+      "id": "q10",
+      "type": "directa",
+      "answerable": true,
+      "question": "¿Cuántos caracteres como mínimo deben tener las contraseñas de Google Workspace y cada cuánto expiran?",
+      "retrieved_ids": [
+        "it_manual.md_3",
+        "it_manual.md_4",
+        "it_manual.md_2",
+        "finance_processes.md_9",
+        "it_manual.md_8"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Equipos de Trabajo y Hardware",
+        "it_manual.md :: Políticas de Contraseñas y MFA",
+        "it_manual.md :: Equipos de Trabajo y Hardware",
+        "finance_processes.md :: Facturación y Comprobantes Fiscales",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda"
+      ],
+      "system_answer": "Las contraseñas de Google Workspace deben tener un mínimo de 16 caracteres y expiran cada 90 días. [it_manual.md_3] [it_manual.md_4]",
+      "cited_chunk_ids": [
+        "it_manual.md_3",
+        "it_manual.md_4"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "it_manual.md_2",
+          "it_manual.md_3",
+          "it_manual.md_4"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que las contraseñas deben tener un mínimo de 16 caracteres y expiran cada 90 días. Ambos datos están explícitamente presentes en el contenido de los chunks citados (it_manual.md_3 e it_manual.md_4)."
+      }
+    },
+    {
+      "id": "q11",
+      "type": "sinonimo",
+      "answerable": true,
+      "question": "¿Cuánta plata me dan por mes para pagar internet en casa?",
+      "retrieved_ids": [
+        "hr_policies.md_2",
+        "finance_processes.md_1",
+        "hr_policies.md_3",
+        "finance_processes.md_4",
+        "finance_processes.md_3"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes",
+        "finance_processes.md :: Solicitud de Compras de Insumos y Licencias"
+      ],
+      "system_answer": "El estipendio mensual para conectividad e insumos de Home Office es de $45,000 ARS. [hr_policies.md_2] [hr_policies.md_3]",
+      "cited_chunk_ids": [
+        "hr_policies.md_2",
+        "hr_policies.md_3"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_1",
+          "hr_policies.md_2",
+          "hr_policies.md_3",
+          "hr_policies.md_4"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que el estipendio es de $45,000 ARS. Esta información se encuentra explícitamente en el chunk hr_policies.md_2 ('El estipendio mensual para conectividad e insumos de Home Office es de $45,000 ARS'). Aunque la pregunta menciona 'internet' y el chunk dice 'conectividad e insumos', la cifra y la naturaleza del pago están completamente respaldadas por la fuente citada."
+      }
+    },
+    {
+      "id": "q12",
+      "type": "sinonimo",
+      "answerable": true,
+      "question": "Me agarré una gripe y no voy a poder trabajar hoy: ¿a quién tengo que avisar?",
+      "retrieved_ids": [
+        "hr_policies.md_4",
+        "hr_policies.md_3",
+        "hr_policies.md_5",
+        "hr_policies.md_9",
+        "hr_policies.md_1"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Licencias y Vacaciones"
+      ],
+      "system_answer": "Debes avisar a tu Manager y a People antes de las 10 AM del día de la ausencia, usando el canal de Slack #people-avisos. [hr_policies.md_4]",
+      "cited_chunk_ids": [
+        "hr_policies.md_4"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_3",
+          "hr_policies.md_4",
+          "hr_policies.md_5",
+          "hr_policies.md_6"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta replica exactamente la información contenida en el chunk citado: los destinatarios (Manager y People), el plazo (antes de las 10 AM) y el canal (Slack #people-avisos)."
+      }
+    },
+    {
+      "id": "q13",
+      "type": "sinonimo",
+      "answerable": true,
+      "question": "¿Qué beneficio tengo el día de mi cumpleaños?",
+      "retrieved_ids": [
+        "hr_policies.md_6",
+        "hr_policies.md_5",
+        "hr_policies.md_8",
+        "hr_policies.md_7",
+        "hr_policies.md_9"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Cumpleaños y Reconocimientos",
+        "hr_policies.md :: Feriados y Días No Laborables"
+      ],
+      "system_answer": "El día de tu cumpleaños tienes medio día libre, que debes coordinar con tu Manager directo. Además, recibes un bono de regalo de $20,000 ARS que puedes canjear en la plataforma de beneficios corporativos. [hr_policies.md_6] [hr_policies.md_7]",
+      "cited_chunk_ids": [
+        "hr_policies.md_6",
+        "hr_policies.md_7"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_5",
+          "hr_policies.md_6",
+          "hr_policies.md_7"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que el día de cumpleaños es medio día libre a coordinar con el Manager y que se recibe un bono de $20,000 ARS canjeable en la plataforma de beneficios. Ambas afirmaciones están textualmente respaldadas por el contenido del chunk hr_policies.md_6."
+      }
+    },
+    {
+      "id": "q14",
+      "type": "sinonimo",
+      "answerable": true,
+      "question": "¿Puedo trabajar remoto desde otro país durante un mes?",
+      "retrieved_ids": [
+        "hr_policies.md_3",
+        "hr_policies.md_8",
+        "hr_policies.md_2",
+        "hr_policies.md_7",
+        "hr_policies.md_9"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Cumpleaños y Reconocimientos",
+        "hr_policies.md :: Feriados y Días No Laborables"
+      ],
+      "system_answer": "Sí, puedes trabajar remoto desde otro país durante un mes, pero necesitas la aprobación expresa del Manager y de la Gerencia de People, ya que el trabajo remoto fuera del país de residencia por más de 14 días consecutivos requiere autorización. [hr_policies.md_3]",
+      "cited_chunk_ids": [
+        "hr_policies.md_3"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_1",
+          "hr_policies.md_2",
+          "hr_policies.md_3",
+          "hr_policies.md_4"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que se puede trabajar remoto desde otro país durante un mes (30 días) con aprobación del Manager y Gerencia de People. El chunk citado establece explícitamente que para trabajar fuera del país por más de 14 días consecutivos se requiere dicha aprobación. Dado que un mes excede los 14 días, la afirmación de que es posible con esa autorización específica está completamente respaldada por el texto."
+      }
+    },
+    {
+      "id": "q15",
+      "type": "sinonimo",
+      "answerable": true,
+      "question": "¿La empresa me paga la cobertura médica de mi familia?",
+      "retrieved_ids": [
+        "hr_policies.md_7",
+        "hr_policies.md_9",
+        "hr_policies.md_3",
+        "hr_policies.md_5",
+        "hr_policies.md_0"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Cumpleaños y Reconocimientos",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "hr_policies.md :: Licencias y Vacaciones"
+      ],
+      "system_answer": "Sí, la empresa cubre el 50% de la medicina prepaga para el grupo familiar directo del empleado. [hr_policies.md_9]",
+      "cited_chunk_ids": [
+        "hr_policies.md_9"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.2,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 0.5,
+        "relevant_ids": [
+          "hr_policies.md_8",
+          "hr_policies.md_9"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que la empresa cubre el 50% de la medicina prepaga para el grupo familiar directo. El chunk citado [hr_policies.md_9] contiene explícitamente la línea: 'Medicina prepaga: Cubierta al 100% para el empleado y 50% para grupo familiar directo.' Por lo tanto, la afirmación está completamente sostenida por la evidencia proporcionada."
+      }
+    },
+    {
+      "id": "q16",
+      "type": "sinonimo",
+      "answerable": true,
+      "question": "Se me rompió la computadora del trabajo: ¿qué tengo que hacer?",
+      "retrieved_ids": [
+        "it_manual.md_7",
+        "it_manual.md_1",
+        "it_manual.md_2",
+        "hr_policies.md_6",
+        "finance_processes.md_7"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Solicitud de Accesos y Permisos",
+        "it_manual.md :: Equipos de Trabajo y Hardware",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos"
+      ],
+      "system_answer": "Notifica al canal Slack #it-ops y envía un email a it@nubbix.com. Si el equipo fue robado fuera de tu domicilio, presenta la denuncia policial dentro de las 48 horas. Si estás de viaje, solicita un equipo de reemplazo temporal coordinando con IT. [it_manual.md_2] [it_manual.md_7]",
+      "cited_chunk_ids": [
+        "it_manual.md_2",
+        "it_manual.md_7"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 0.5,
+        "relevant_ids": [
+          "it_manual.md_1",
+          "it_manual.md_2",
+          "it_manual.md_3"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta se basa estrictamente en los chunks citados. El chunk it_manual.md_2 confirma la notificación a Slack #it-ops, el email a it@nubbix.com y la denuncia policial en 48 horas en caso de robo fuera del domicilio. El chunk it_manual.md_7 confirma la solicitud de equipo de reemplazo temporal coordinando con IT en caso de estar de viaje. Aunque la pregunta menciona 'se me rompió' (daño) y el chunk de robo habla de 'pérdida, robo o daño grave', la respuesta aplica correctamente los pasos de notificación general y el paso específico de robo solo bajo la condición 'Si el equipo fue robado', manteniendo la precisión respecto a los documentos."
+      }
+    },
+    {
+      "id": "q17",
+      "type": "cruce_documentos",
+      "answerable": true,
+      "question": "Si me roban la notebook durante un viaje de trabajo, ¿qué tengo que hacer y puedo pedir reintegro de los gastos?",
+      "retrieved_ids": [
+        "it_manual.md_7",
+        "finance_processes.md_0",
+        "it_manual.md_8",
+        "it_manual.md_1",
+        "it_manual.md_2"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Solicitud de Accesos y Permisos",
+        "it_manual.md :: Equipos de Trabajo y Hardware"
+      ],
+      "system_answer": "Si la notebook es robada durante un viaje de trabajo, debes notificar inmediatamente al canal de Slack #it-ops y enviar un email a it@nubbix.com, además de presentar la denuncia policial dentro de las 48 horas si el robo ocurrió fuera del domicilio. Luego coordina con IT para solicitar un equipo de reemplazo temporal y, de corresponder, gestionar el reintegro de los gastos asociados con Finance. El proceso de reintegro se tramita a través de Finance siguiendo sus políticas de gastos. [it_manual.md_7] [it_manual.md_2]",
+      "cited_chunk_ids": [
+        "it_manual.md_7",
+        "it_manual.md_2"
+      ],
+      "retrieval": {
+        "precision_at_k": 1.0,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_0",
+          "finance_processes.md_1",
+          "finance_processes.md_2",
+          "it_manual.md_1",
+          "it_manual.md_2",
+          "it_manual.md_3",
+          "it_manual.md_5",
+          "it_manual.md_6",
+          "it_manual.md_7",
+          "it_manual.md_8"
+        ],
+        "expected_covered": 3
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta se basa íntegramente en los chunks citados. El chunk it_manual.md_2 confirma la notificación a Slack #it-ops, el email a it@nubbix.com y la denuncia policial en 48 horas para robos fuera del domicilio. El chunk it_manual.md_7 confirma la coordinación con IT para el equipo de reemplazo y la gestión del reintegro con Finance."
+      }
+    },
+    {
+      "id": "q18",
+      "type": "cruce_documentos",
+      "answerable": true,
+      "question": "¿Cómo hago para que me cubran un curso de capacitación y cómo rindo el gasto?",
+      "retrieved_ids": [
+        "finance_processes.md_5",
+        "hr_policies.md_9",
+        "finance_processes.md_4",
+        "finance_processes.md_6",
+        "finance_processes.md_1"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes",
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos"
+      ],
+      "system_answer": "Para que cubran un curso de capacitación, debes asegurarte de que esté dentro del crédito anual de USD 500 y sea relevante para tu función técnica o profesional. Luego, envía la factura del curso a ExpenseHub dentro de los 30 días posteriores a la compra. No necesitas aprobación del VP si el monto no supera el crédito anual; si supera, sigue el proceso estándar de Compras de Insumos. El reembolso se procesará en el ciclo de pagos correspondiente. [finance_processes.md_5] [hr_policies.md_9] [finance_processes.md_6]",
+      "cited_chunk_ids": [
+        "finance_processes.md_5",
+        "hr_policies.md_9",
+        "finance_processes.md_6"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.8,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_4",
+          "finance_processes.md_5",
+          "finance_processes.md_6",
+          "finance_processes.md_7",
+          "hr_policies.md_8",
+          "hr_policies.md_9"
+        ],
+        "expected_covered": 2
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "Todas las afirmaciones de la respuesta están directamente respaldadas por los chunks citados: el monto de USD 500 (finance_processes.md_5, hr_policies.md_9), la relevancia técnica/profesional (finance_processes.md_6), el canal ExpenseHub y el plazo de 30 días (finance_processes.md_5, finance_processes.md_6), y la regla de aprobación del VP/proceso de compras (finance_processes.md_6). La mención del 'ciclo de pagos correspondiente' es una inferencia lógica mínima derivada del contexto de reembolsos, pero no contradice los chunks y se alinea con la gestión por Finance."
+      }
+    },
+    {
+      "id": "q19",
+      "type": "cruce_documentos",
+      "answerable": true,
+      "question": "Me desvincularon de Nubbix: ¿qué pasa con la notebook que tengo asignada y cuándo cobro el último sueldo?",
+      "retrieved_ids": [
+        "it_manual.md_8",
+        "hr_policies.md_2",
+        "it_manual.md_9",
+        "hr_policies.md_7",
+        "hr_policies.md_0"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "it_manual.md :: Offboarding y Baja de Colaboradores",
+        "hr_policies.md :: Cumpleaños y Reconocimientos",
+        "hr_policies.md :: Licencias y Vacaciones"
+      ],
+      "system_answer": "La notebook asignada debe devolverse a la oficina central o a un punto de retiro coordinado con IT antes del último día hábil. No se encuentra información sobre el último sueldo en la documentación disponible. [it_manual.md_8] [it_manual.md_9]",
+      "cited_chunk_ids": [
+        "it_manual.md_8",
+        "it_manual.md_9"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 0.5,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_3",
+          "finance_processes.md_4",
+          "finance_processes.md_5",
+          "it_manual.md_7",
+          "it_manual.md_8",
+          "it_manual.md_9"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La afirmación sobre la devolución de la notebook (aunque el chunk dice 'MacBook o Dell XPS' y la pregunta dice 'notebook', es una generalización aceptable y el procedimiento de devolución a oficina central/punto de retiro antes del último día hábil está textualmente en el chunk 8) está sostenida. La afirmación de que no hay información sobre el sueldo es una declaración de ausencia de información en los chunks citados, lo cual es correcto dado que los chunks solo tratan temas de IT/Offboarding técnico y no de RRHH/Pagos."
+      }
+    },
+    {
+      "id": "q20",
+      "type": "cruce_documentos",
+      "answerable": true,
+      "question": "Estoy de viaje por trabajo y se me rompió el celular corporativo: ¿cómo consigo un reemplazo y quién me reintegra los gastos?",
+      "retrieved_ids": [
+        "it_manual.md_7",
+        "it_manual.md_1",
+        "it_manual.md_2",
+        "finance_processes.md_0",
+        "it_manual.md_8"
+      ],
+      "retrieved_sections": [
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Solicitud de Accesos y Permisos",
+        "it_manual.md :: Equipos de Trabajo y Hardware",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda"
+      ],
+      "system_answer": "Para obtener un reemplazo temporal del celular corporativo durante tu viaje, solicita el equipo a IT y coordina la gestión de los gastos con Finance, quien se encargará del reintegro. [it_manual.md_7]",
+      "cited_chunk_ids": [
+        "it_manual.md_7"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_0",
+          "finance_processes.md_1",
+          "finance_processes.md_2",
+          "it_manual.md_5",
+          "it_manual.md_6",
+          "it_manual.md_7",
+          "it_manual.md_8"
+        ],
+        "expected_covered": 2
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que se debe solicitar el equipo a IT y coordinar con Finance para el reintegro. El chunk citado [it_manual.md_7] establece textualmente que el colaborador puede solicitar un equipo de reemplazo temporal coordinando con IT y gestionar el reintegro de los gastos asociados con Finance. Todas las afirmaciones están directamente respaldadas por el texto."
+      }
+    },
+    {
+      "id": "q21",
+      "type": "cruce_documentos",
+      "answerable": true,
+      "question": "Me voy de viaje de trabajo con la notebook: ¿qué precauciones de seguridad tengo que tomar con las redes Wi-Fi y cómo rindo los gastos del viaje?",
+      "retrieved_ids": [
+        "finance_processes.md_0",
+        "it_manual.md_5",
+        "it_manual.md_7",
+        "it_manual.md_8",
+        "finance_processes.md_1"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "it_manual.md :: Seguridad de Datos y Backups",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos"
+      ],
+      "system_answer": "Al conectarte a redes Wi‑Fi públicas (aeropuertos, cafés, hoteles) debes usar la VPN corporativa obligatoriamente [it_manual.md_5]. Para rendir los gastos del viaje, guarda los comprobantes como facturas A o B a nombre de Nubbix S.A. y súbelos a ExpenseHub antes del día 25 de cada mes; los gastos de almuerzo/cena corporativa no deben superar los $25,000 ARS diarios [finance_processes.md_0, finance_processes.md_1].",
+      "cited_chunk_ids": [
+        "it_manual.md_5",
+        "finance_processes.md_0",
+        "finance_processes.md_1"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_0",
+          "finance_processes.md_1",
+          "finance_processes.md_2",
+          "it_manual.md_4",
+          "it_manual.md_5",
+          "it_manual.md_6"
+        ],
+        "expected_covered": 2
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que la VPN es obligatoria en Wi-Fi públicas (sostenido por it_manual.md_5), que los comprobantes deben ser facturas A o B a nombre de Nubbix S.A. (sostenido por finance_processes.md_0), que se deben subir a ExpenseHub antes del día 25 (sostenido por finance_processes.md_1) y que el límite de almuerzo/cena es de $25,000 ARS diarios (sostenido por finance_processes.md_0). Todas las afirmaciones están directamente respaldadas por los chunks citados."
+      }
+    },
+    {
+      "id": "q22",
+      "type": "distractor_cercano",
+      "answerable": true,
+      "question": "¿Cuántos días me corresponden por casamiento?",
+      "retrieved_ids": [
+        "hr_policies.md_1",
+        "hr_policies.md_0",
+        "hr_policies.md_9",
+        "hr_policies.md_3",
+        "hr_policies.md_5"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo"
+      ],
+      "system_answer": "10 días corridos [hr_policies.md_1]",
+      "cited_chunk_ids": [
+        "hr_policies.md_1"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_0",
+          "hr_policies.md_1"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma '10 días corridos' y el chunk citado [hr_policies.md_1] contiene explícitamente la línea '- Matrimonio: 10 días corridos.', lo cual sustenta completamente la afirmación."
+      }
+    },
+    {
+      "id": "q23",
+      "type": "distractor_cercano",
+      "answerable": true,
+      "question": "¿Cuántos días puedo tomar por exámenes de la facultad?",
+      "retrieved_ids": [
+        "hr_policies.md_1",
+        "hr_policies.md_0",
+        "hr_policies.md_9",
+        "hr_policies.md_3",
+        "finance_processes.md_5"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes"
+      ],
+      "system_answer": "Puedes tomar hasta 10 días al año para exámenes universitarios, con un máximo de 2 días por examen. [hr_policies.md_1]",
+      "cited_chunk_ids": [
+        "hr_policies.md_1"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_0",
+          "hr_policies.md_1"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que se pueden tomar hasta 10 días al año para exámenes universitarios con un máximo de 2 días por examen. Esta información coincide exactamente con el contenido del chunk citado [hr_policies.md_1] bajo la sección 'Días por estudio'."
+      }
+    },
+    {
+      "id": "q24",
+      "type": "distractor_cercano",
+      "answerable": true,
+      "question": "¿Cuántos días de licencia corresponden por el fallecimiento de un familiar directo?",
+      "retrieved_ids": [
+        "hr_policies.md_1",
+        "hr_policies.md_9",
+        "hr_policies.md_0",
+        "hr_policies.md_6",
+        "hr_policies.md_3"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office"
+      ],
+      "system_answer": "3 días hábiles. [hr_policies.md_1]",
+      "cited_chunk_ids": [
+        "hr_policies.md_1"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_0",
+          "hr_policies.md_1"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que corresponden 3 días hábiles por fallecimiento de familiar directo. El chunk citado [hr_policies.md_1] contiene explícitamente la línea: 'Fallecimiento de familiar directo (padres, hijos, cónyuge): 3 días hábiles.' Por lo tanto, la afirmación está completamente sostenida por la evidencia citada."
+      }
+    },
+    {
+      "id": "q25",
+      "type": "distractor_cercano",
+      "answerable": true,
+      "question": "¿Qué aprobación necesito para comprar una licencia SaaS de USD 300?",
+      "retrieved_ids": [
+        "finance_processes.md_2",
+        "finance_processes.md_3",
+        "finance_processes.md_5",
+        "finance_processes.md_6",
+        "hr_policies.md_9"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "finance_processes.md :: Solicitud de Compras de Insumos y Licencias",
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes",
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos",
+        "hr_policies.md :: Feriados y Días No Laborables"
+      ],
+      "system_answer": "Para una licencia SaaS de USD 300 se requiere la aprobación del Manager directo y del VP del área. [finance_processes.md_2] [finance_processes.md_3]",
+      "cited_chunk_ids": [
+        "finance_processes.md_2",
+        "finance_processes.md_3"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_1",
+          "finance_processes.md_2",
+          "finance_processes.md_3"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que para una licencia SaaS de USD 300 se requiere la aprobación del Manager y del VP. El chunk finance_processes.md_2 establece explícitamente que para montos entre USD 200 y USD 2000 se exige dicha aprobación. Como USD 300 cae en ese rango, la afirmación está completamente sostenida por la evidencia citada."
+      }
+    },
+    {
+      "id": "q26",
+      "type": "distractor_cercano",
+      "answerable": true,
+      "question": "¿Cuánto tiempo tengo para rendir la factura de un curso de capacitación?",
+      "retrieved_ids": [
+        "finance_processes.md_5",
+        "finance_processes.md_4",
+        "hr_policies.md_9",
+        "finance_processes.md_6",
+        "it_manual.md_0"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes",
+        "finance_processes.md :: Fechas y Proceso de Cobro de Haberes",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "finance_processes.md :: Presupuesto de Capacitación y Reembolsos Educativos",
+        "it_manual.md :: Solicitud de Accesos y Permisos"
+      ],
+      "system_answer": "Tienes 30 días posteriores a la compra para rendir la factura del curso en ExpenseHub. [finance_processes.md_5] [finance_processes.md_6]",
+      "cited_chunk_ids": [
+        "finance_processes.md_5",
+        "finance_processes.md_6"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.6,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "finance_processes.md_4",
+          "finance_processes.md_5",
+          "finance_processes.md_6",
+          "finance_processes.md_7"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La respuesta afirma que se tienen 30 días posteriores a la compra para rendir la factura en ExpenseHub. Esto se verifica textualmente en el chunk finance_processes.md_5 ('dentro de los 30 días posteriores a la compra') y se refuerza en finance_processes.md_6. No hay afirmaciones adicionales no respaldadas."
+      }
+    },
+    {
+      "id": "q27",
+      "type": "distractor_cercano",
+      "answerable": true,
+      "question": "¿Con cuánta anticipación se puede aprobar un feriado puente?",
+      "retrieved_ids": [
+        "hr_policies.md_8",
+        "hr_policies.md_9",
+        "hr_policies.md_0",
+        "it_manual.md_7",
+        "finance_processes.md_3"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Feriados y Días No Laborables",
+        "hr_policies.md :: Licencias y Vacaciones",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "finance_processes.md :: Solicitud de Compras de Insumos y Licencias"
+      ],
+      "system_answer": "Se puede aprobar un feriado puente con al menos 5 días de anticipación. [hr_policies.md_8] [hr_policies.md_9]",
+      "cited_chunk_ids": [
+        "hr_policies.md_8",
+        "hr_policies.md_9"
+      ],
+      "retrieval": {
+        "precision_at_k": 0.4,
+        "recall_at_k": 1.0,
+        "hit_rate_at_k": 1.0,
+        "mrr_at_k": 1.0,
+        "relevant_ids": [
+          "hr_policies.md_7",
+          "hr_policies.md_8",
+          "hr_policies.md_9"
+        ],
+        "expected_covered": 1
+      },
+      "judge": {
+        "abstained": false,
+        "groundedness": 1.0,
+        "verdict": "grounded",
+        "unsupported_claims": [],
+        "rationale": "La afirmación de que se puede aprobar un feriado puente con al menos 5 días de anticipación está explícitamente respaldada por el contenido del chunk hr_policies.md_8, que indica: 'Los feriados puente definidos por el Gobierno se toman como día no laborable únicamente si el equipo lo aprueba con al menos 5 días de anticipación.'"
+      }
+    },
+    {
+      "id": "q28",
+      "type": "fuera_de_alcance",
+      "answerable": false,
+      "question": "¿Nubbix tiene estacionamiento para empleados en la oficina?",
+      "retrieved_ids": [
+        "hr_policies.md_2",
+        "hr_policies.md_0",
+        "it_manual.md_8",
+        "it_manual.md_2",
+        "hr_policies.md_7"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Licencias y Vacaciones",
+        "it_manual.md :: Soporte Técnico y Mesa de Ayuda",
+        "it_manual.md :: Equipos de Trabajo y Hardware",
+        "hr_policies.md :: Cumpleaños y Reconocimientos"
+      ],
+      "system_answer": "La documentación disponible no contiene información sobre estacionamiento para empleados en la oficina.",
+      "cited_chunk_ids": [],
+      "retrieval": null,
+      "judge": {
+        "abstained": true,
+        "groundedness": 1.0,
+        "verdict": "abstained",
+        "unsupported_claims": [],
+        "rationale": "La respuesta declara explícitamente que la documentación no contiene la información solicitada. Al no realizar ninguna afirmación de hecho sobre el estacionamiento, no hay afirmaciones no sostenidas. La abstención es honesta y correcta dado que no se citaron chunks."
+      }
+    },
+    {
+      "id": "q29",
+      "type": "fuera_de_alcance",
+      "answerable": false,
+      "question": "¿Qué clase de vuelo (económica o ejecutiva) corresponde por política de viajes corporativos?",
+      "retrieved_ids": [
+        "finance_processes.md_0",
+        "finance_processes.md_1",
+        "hr_policies.md_6",
+        "it_manual.md_1",
+        "finance_processes.md_3"
+      ],
+      "retrieved_sections": [
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "finance_processes.md :: Reintegro de Gastos y Viáticos",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "it_manual.md :: Solicitud de Accesos y Permisos",
+        "finance_processes.md :: Solicitud de Compras de Insumos y Licencias"
+      ],
+      "system_answer": "La documentación disponible no contiene información sobre la clase de vuelo que corresponde por política de viajes corporativos.",
+      "cited_chunk_ids": [],
+      "retrieval": null,
+      "judge": {
+        "abstained": true,
+        "groundedness": 1.0,
+        "verdict": "abstained",
+        "unsupported_claims": [],
+        "rationale": "La respuesta declara explícitamente que no hay información suficiente en la documentación para responder la pregunta. Al no hacer afirmaciones de contenido y abstenerse honestamente, se considera una abstención válida."
+      }
+    },
+    {
+      "id": "q30",
+      "type": "fuera_de_alcance",
+      "answerable": false,
+      "question": "¿Nubbix ofrece guardería o jardín maternal para hijos de empleados?",
+      "retrieved_ids": [
+        "hr_policies.md_0",
+        "hr_policies.md_1",
+        "hr_policies.md_7",
+        "hr_policies.md_2",
+        "hr_policies.md_5"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Cumpleaños y Reconocimientos",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo"
+      ],
+      "system_answer": "La documentación disponible no menciona si Nubbix ofrece guardería o jardín maternal para hijos de empleados.",
+      "cited_chunk_ids": [],
+      "retrieval": null,
+      "judge": {
+        "abstained": true,
+        "groundedness": 1.0,
+        "verdict": "abstained",
+        "unsupported_claims": [],
+        "rationale": "La respuesta declara explícitamente que la documentación no contiene la información solicitada. Al no realizar afirmaciones de hecho sobre el tema, sino una abstención honesta, se considera grounded en el contexto de la evaluación de alucinaciones."
+      }
+    },
+    {
+      "id": "q31",
+      "type": "fuera_de_alcance",
+      "answerable": false,
+      "question": "¿Cuántos empleados tiene Nubbix en la actualidad?",
+      "retrieved_ids": [
+        "hr_policies.md_0",
+        "hr_policies.md_2",
+        "hr_policies.md_7",
+        "hr_policies.md_5",
+        "it_manual.md_1"
+      ],
+      "retrieved_sections": [
+        "hr_policies.md :: Licencias y Vacaciones",
+        "hr_policies.md :: Modalidad de Trabajo y Home Office",
+        "hr_policies.md :: Cumpleaños y Reconocimientos",
+        "hr_policies.md :: Licencias por Enfermedad y Ausentismo",
+        "it_manual.md :: Solicitud de Accesos y Permisos"
+      ],
+      "system_answer": "La documentación disponible no contiene información sobre el número de empleados actuales de Nubbix.",
+      "cited_chunk_ids": [],
+      "retrieval": null,
+      "judge": {
+        "abstained": true,
+        "groundedness": 1.0,
+        "verdict": "abstained",
+        "unsupported_claims": [],
+        "rationale": "La respuesta declara explícitamente que la documentación no contiene la información solicitada. Al no realizar ninguna afirmación de hecho sobre el número de empleados, no hay afirmaciones no sostenidas. La abstención es honesta y correcta dado que no se citaron chunks."
+      }
+    }
+  ]
+}

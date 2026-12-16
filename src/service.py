@@ -32,6 +32,9 @@ class RAGService:
         answer_text, cited_ids, _answerable = self.generator.answer(question, retrieved)
 
         by_id = {chunk.chunk_id: chunk for chunk in retrieved}
+        cited_set = set(cited_ids)
+        # Se ordenan las citas por el orden del ranking (score RRF descendente).
+        ordered_cited = [c.chunk_id for c in retrieved if c.chunk_id in cited_set]
         chunks_related = [
             RelatedChunk(
                 chunk_id=by_id[chunk_id].chunk_id,
@@ -40,8 +43,7 @@ class RAGService:
                 content=by_id[chunk_id].content,
                 score=by_id[chunk_id].score,
             )
-            for chunk_id in cited_ids
-            if chunk_id in by_id
+            for chunk_id in ordered_cited
         ]
 
         response = QueryResponse(

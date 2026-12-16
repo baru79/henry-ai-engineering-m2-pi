@@ -22,6 +22,7 @@ import argparse
 import json
 import statistics
 import sys
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -261,16 +262,42 @@ def evaluate_strategy(
     dataset: List[Dict[str, Any]],
     dataset_name: str,
     skip_generation: bool = False,
+    judge_provider: Optional[str] = None,
+    judge_model: Optional[str] = None,
+    delay: float = 0.0,
 ) -> Dict[str, Any]:
-    service = RAGService(strategy=strategy, top_k=top_k)
-    judge = None if skip_generation else GroundednessJudge()
-    chunks_meta = service.retriever.chunks
+    service: Optional[RAGService] = None
+    if skip_generation:
+        # Solo retrieval: no se instancia el generador ni se hacen llamadas al LLM.
+        from src.retrieval.retriever import HybridRetriever
+
+        retriever = HybridRetriever(strategy=strategy, top_k=top_k)
+        generator = None
+    else:
+        service = RAGService(strategy=strategy, top_k=top_k)
+        retriever = service.retriever
+        generator = service.generator
+
+    judge = None
+    if not skip_generation:
+        judge_llm = (
+            LLMFactory.create(judge_provider, judge_model)
+            if (judge_provider or judge_model)
+            else None
+        )
+        judge = GroundednessJudge(provider=judge_llm)
+    chunks_meta = retriever.chunks
     rows: List[Dict[str, Any]] = []
 
-    print(f"\n=== Evaluando estrategia '{strategy}' (top_k={top_k}, {len(dataset)} preguntas) ===")
+    print(f"\n=== Evaluando estrategia '{strategy}' (top_k={top_k}, {len(dataset)} preguntas) ===", flush=True)
     for index, item in enumerate(dataset, start=1):
         question = item["question"]
-        response, retrieved = service.answer_with_trace(question)
+        if skip_generation:
+            retrieved = retriever.retrieve_with_debug(question)
+            response = None
+        else:
+            assert service is not None
+            response, retrieved = service.answer_with_trace(question)
         retrieved_ids = [c.chunk_id for c in retrieved]
 
         row: Dict[str, Any] = {
@@ -280,8 +307,8 @@ def evaluate_strategy(
             "question": question,
             "retrieved_ids": retrieved_ids,
             "retrieved_sections": [f"{c.source} :: {c.section}" for c in retrieved],
-            "system_answer": response.system_answer,
-            "cited_chunk_ids": [c.chunk_id for c in response.chunks_related],
+            "system_answer": response.system_answer if response is not None else None,
+            "cited_chunk_ids": [c.chunk_id for c in response.chunks_related] if response is not None else [],
         }
 
         if item["answerable"]:
@@ -289,7 +316,7 @@ def evaluate_strategy(
         else:
             row["retrieval"] = None
 
-        if judge is not None:
+        if judge is not None and response is not None:
             row["judge"] = judge.evaluate(question, response.system_answer, response.chunks_related)
 
         rows.append(row)
@@ -300,7 +327,9 @@ def evaluate_strategy(
         else:
             abstained = row.get("judge", {}).get("abstained")
             status = "rechazo=OK" if abstained else ("rechazo=FALLO" if judge is not None else "fuera de alcance")
-        print(f"  [{index:02d}/{len(dataset)}] {item['id']} ({item['type']:<17}) {status}")
+        print(f"  [{index:02d}/{len(dataset)}] {item['id']} ({item['type']:<17}) {status}", flush=True)
+        if delay > 0 and index < len(dataset):
+            time.sleep(delay)
 
     return {
         "strategy": strategy,
@@ -315,12 +344,24 @@ def evaluate_strategy(
                 "vector": f"Chroma cosine ({settings.EMBEDDING_MODEL}, {settings.EMBEDDING_DIMENSIONS} dims)",
                 "lexical": "BM25Okapi",
             },
-            "generation_prompt": service.generator.prompt.version,
+            "generation_prompt": generator.prompt.version if generator is not None else None,
             "judge_prompt": judge.prompt.version if judge is not None else None,
-            "llm": {
-                "provider": service.generator.provider.provider_name,
-                "model": service.generator.provider.model,
-            },
+            "llm": (
+                {
+                    "provider": generator.provider.provider_name,
+                    "model": generator.provider.model,
+                }
+                if generator is not None
+                else None
+            ),
+            "judge_llm": (
+                {
+                    "provider": judge.provider.provider_name,
+                    "model": judge.provider.model,
+                }
+                if judge is not None
+                else None
+            ),
         },
         "summary": _aggregate(rows, skip_generation),
         "by_type": _by_type(rows, skip_generation),
@@ -388,6 +429,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Evalúa solo retrieval (no llama al LLM ni al juez).",
     )
     parser.add_argument(
+        "--judge-provider",
+        default=None,
+        help="Proveedor del juez de groundedness (default: el mismo LLM de generación).",
+    )
+    parser.add_argument(
+        "--judge-model",
+        default=None,
+        help="Modelo del juez de groundedness (default: el mismo LLM de generación).",
+    )
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=0.0,
+        help="Segundos de pausa entre preguntas (útil para respetar límites de tokens/minuto).",
+    )
+    parser.add_argument(
         "--output-dir",
         default=str(settings.RESULTS_DIR),
         help="Directorio donde guardar los resultados JSON/Markdown.",
@@ -415,6 +472,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                 dataset=dataset,
                 dataset_name=dataset_path.name,
                 skip_generation=args.skip_generation,
+                judge_provider=args.judge_provider,
+                judge_model=args.judge_model,
+                delay=args.delay,
             )
             all_results.append(result)
             out_file = output_dir / f"{strategy}_top{args.top_k}.json"

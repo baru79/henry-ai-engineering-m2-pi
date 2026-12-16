@@ -1,0 +1,15 @@
+# Entorno y credenciales
+.env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Índice vectorial persistido (se regenera con ingest/ingest.py)
+data/chroma/
+
+# Salidas temporales
+*.log
+
+# Material del curso (enunciado), no forma parte del entregable
+enunciado/

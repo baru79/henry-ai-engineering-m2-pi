@@ -65,6 +65,10 @@ def chunk_fixed(
     overlap: int = settings.CHUNK_OVERLAP,
 ) -> List[Chunk]:
     """Ventana deslizante de `chunk_size` caracteres con `overlap`."""
+    if chunk_size <= 0:
+        raise ValueError("CHUNK_SIZE debe ser mayor que 0.")
+    if overlap < 0:
+        raise ValueError("CHUNK_OVERLAP no puede ser negativo.")
     if overlap >= chunk_size:
         raise ValueError("CHUNK_OVERLAP debe ser menor que CHUNK_SIZE.")
 
@@ -119,6 +123,25 @@ def chunk_fixed(
 # ---------------------------------------------------------------------------
 # Estrategia 2: por estructura de secciones (##)
 # ---------------------------------------------------------------------------
+def _split_long_piece(piece: str, max_chars: int) -> List[str]:
+    """Parte un texto > max_chars (p. ej. un token sin espacios) en trozos <= max_chars."""
+    if len(piece) <= max_chars:
+        return [piece]
+    pieces: List[str] = []
+    remaining = piece
+    while len(remaining) > max_chars:
+        cut = remaining.rfind(" ", 0, max_chars + 1)
+        if cut <= 0:
+            cut = max_chars
+        part = remaining[:cut].strip()
+        if part:
+            pieces.append(part)
+        remaining = remaining[cut:].strip()
+    if remaining:
+        pieces.append(remaining)
+    return pieces
+
+
 def _text_units(text: str, max_chars: int) -> List[str]:
     """Divide el cuerpo de una sección en unidades (líneas u oraciones) <= max_chars."""
     units: List[str] = []
@@ -142,7 +165,8 @@ def _text_units(text: str, max_chars: int) -> List[str]:
                 buffer = f"{buffer} {sentence}".strip()
         if buffer:
             units.append(buffer)
-    return units
+    # Garantiza el límite incluso con oraciones/tokens sin espacios más largos que max_chars.
+    return [piece for unit in units for piece in _split_long_piece(unit, max_chars)]
 
 
 def _split_with_overlap(text: str, max_chars: int, overlap: int) -> List[str]:
@@ -150,24 +174,24 @@ def _split_with_overlap(text: str, max_chars: int, overlap: int) -> List[str]:
     units = _text_units(text, max_chars)
     parts: List[str] = []
     current: List[str] = []
-    current_len = 0
 
     for unit in units:
-        added = len(unit) + (1 if current else 0)
-        if current and current_len + added > max_chars:
+        candidate = "\n".join(current + [unit])
+        if current and len(candidate) > max_chars:
             parts.append("\n".join(current))
             seed: List[str] = []
             seed_len = 0
+            unit_cost = len(unit) + 1
             for previous in reversed(current):
-                if seed_len + len(previous) + 1 > overlap:
+                previous_cost = len(previous) + 1
+                if seed_len + previous_cost > overlap:
+                    break
+                if seed_len + previous_cost + unit_cost > max_chars:
                     break
                 seed.insert(0, previous)
-                seed_len += len(previous) + 1
+                seed_len += previous_cost
             current = seed
-            current_len = sum(len(u) + 1 for u in current)
-            added = len(unit) + (1 if current else 0)
         current.append(unit)
-        current_len += added
 
     if current:
         parts.append("\n".join(current))
@@ -181,6 +205,13 @@ def chunk_section(
     overlap: int = settings.SECTION_OVERLAP,
 ) -> List[Chunk]:
     """Un chunk por sección `##`; las secciones largas se parten con overlap."""
+    if max_chars <= 0:
+        raise ValueError("SECTION_MAX_CHARS debe ser mayor que 0.")
+    if overlap < 0:
+        raise ValueError("SECTION_OVERLAP no puede ser negativo.")
+    if overlap >= max_chars:
+        raise ValueError("SECTION_OVERLAP debe ser menor que SECTION_MAX_CHARS.")
+
     spans = _section_spans(text)
     chunks: List[Chunk] = []
     index = 0
@@ -193,9 +224,14 @@ def chunk_section(
             first_newline = body.find("\n")
             heading = body[:first_newline].strip() if first_newline != -1 else body
             body_text = body[first_newline + 1 :].strip() if first_newline != -1 else ""
-            budget = max(50, max_chars - len(heading) - 1)
-            parts = _split_with_overlap(body_text, budget, overlap)
-            pieces = [f"{heading}\n{part}" for part in parts]
+            budget = max_chars - len(heading) - 1
+            if budget < 1:
+                # Encabezado demasiado largo para repetirlo sin exceder max_chars:
+                # se parte el bloque completo respetando el límite.
+                pieces = _split_with_overlap(body, max_chars, overlap)
+            else:
+                parts = _split_with_overlap(body_text, budget, overlap)
+                pieces = [f"{heading}\n{part}" for part in parts]
 
         for piece in pieces:
             chunks.append(

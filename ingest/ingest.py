@@ -94,6 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: List[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.show_chunks < 0:
+        print("Error: --show-chunks debe ser un entero mayor o igual a 0.", file=sys.stderr)
+        return 2
     strategies = list(settings.VALID_STRATEGIES) if args.strategy == "all" else [args.strategy]
 
     try:

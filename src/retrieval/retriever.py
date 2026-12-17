@@ -32,9 +32,16 @@ class HybridRetriever:
                 f"Estrategia '{self.strategy}' no soportada. "
                 f"Opciones: {list(settings.VALID_STRATEGIES)}"
             )
-        self.top_k = int(top_k or settings.TOP_K)
-        self.candidate_pool = max(int(candidate_pool or settings.CANDIDATE_POOL), self.top_k)
-        self.rrf_k = int(rrf_k or settings.RRF_K)
+        self.top_k = settings.TOP_K if top_k is None else int(top_k)
+        if self.top_k < 1:
+            raise ValueError("top_k debe ser un entero mayor o igual a 1.")
+        self.candidate_pool = settings.CANDIDATE_POOL if candidate_pool is None else int(candidate_pool)
+        if self.candidate_pool < 1:
+            raise ValueError("candidate_pool debe ser un entero mayor o igual a 1.")
+        self.candidate_pool = max(self.candidate_pool, self.top_k)
+        self.rrf_k = settings.RRF_K if rrf_k is None else int(rrf_k)
+        if self.rrf_k < 1:
+            raise ValueError("rrf_k debe ser un entero mayor o igual a 1.")
 
         self.store = store or VectorStore()
         if not self.store.collection_exists(self.strategy):
@@ -60,7 +67,9 @@ class HybridRetriever:
         question = (question or "").strip()
         if not question:
             raise ValueError("La pregunta no puede estar vacía.")
-        k = int(top_k or self.top_k)
+        k = self.top_k if top_k is None else int(top_k)
+        if k < 1:
+            raise ValueError("top_k debe ser un entero mayor o igual a 1.")
 
         # Rama 1: vectorial (similitud coseno en Chroma)
         query_vector = self._embed_query(question)

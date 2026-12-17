@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import chromadb
+from chromadb.errors import NotFoundError
 
 from src.config import settings
 from src.models import Chunk
@@ -36,14 +37,18 @@ class VectorStore:
         try:
             self._client.get_collection(name=collection_name_for(strategy))
             return True
-        except Exception:
+        except NotFoundError:
             return False
+        # Cualquier otro error (índice corrupto, permisos, etc.) se propaga:
+        # no debe confundirse con "falta correr la ingesta".
 
     def recreate_collection(self, strategy: str):
         """Borra (si existe) y crea la colección de la estrategia, con distancia coseno."""
         name = collection_name_for(strategy)
-        if self.collection_exists(strategy):
+        try:
             self._client.delete_collection(name=name)
+        except NotFoundError:
+            pass
         return self._client.create_collection(
             name=name,
             embedding_function=None,
@@ -54,7 +59,7 @@ class VectorStore:
         name = collection_name_for(strategy)
         try:
             return self._client.get_collection(name=name)
-        except Exception as e:
+        except NotFoundError as e:
             raise CollectionNotFoundError(
                 f"No existe el índice para la estrategia '{strategy}'. "
                 f"Ejecutá primero: python ingest/ingest.py --strategy {strategy}"
@@ -66,9 +71,22 @@ class VectorStore:
             raise ValueError("La cantidad de chunks y de embeddings no coincide.")
         if not chunks:
             return
+        chunk_ids = [c.chunk_id for c in chunks]
+        if len(set(chunk_ids)) != len(chunk_ids):
+            raise ValueError("Hay chunk_id duplicados en los chunks a indexar.")
+        embedding_dims = {len(vector) for vector in embeddings}
+        if len(embedding_dims) > 1:
+            raise ValueError("Los embeddings tienen dimensiones distintas entre sí.")
+        if 0 in embedding_dims:
+            raise ValueError("Hay embeddings vacíos.")
+        mismatched = [c.chunk_id for c in chunks if c.strategy != strategy]
+        if mismatched:
+            raise ValueError(
+                f"Chunks de otra estrategia para la colección '{strategy}': {mismatched[:3]}"
+            )
         collection = self._get_collection(strategy)
         collection.add(
-            ids=[c.chunk_id for c in chunks],
+            ids=chunk_ids,
             documents=[c.content for c in chunks],
             embeddings=embeddings,
             metadatas=[
@@ -110,6 +128,10 @@ class VectorStore:
 
     def query(self, strategy: str, query_embedding: List[float], top_n: int) -> List[Dict[str, Any]]:
         """Búsqueda vectorial por similitud coseno. Devuelve hits ordenados con score = 1 - distancia."""
+        if top_n < 1:
+            raise ValueError("top_n debe ser un entero mayor o igual a 1.")
+        if not query_embedding:
+            raise ValueError("El embedding de consulta no puede estar vacío.")
         collection = self._get_collection(strategy)
         total = collection.count()
         if total == 0:

@@ -43,7 +43,7 @@ El sistema:
 M2/PI/
 ├── .env.example                  # variables de entorno documentadas (sin credenciales reales)
 ├── .gitignore                    # ignora .env, .venv, data/chroma/ (índice persistido)
-├── requirements.txt              # dependencias declaradas
+├── requirements.txt              # dependencias fijadas con versión exacta (pins)
 ├── README.md
 ├── data/
 │   ├── corpus/                   # los 3 documentos provistos, sin modificar
@@ -73,6 +73,7 @@ M2/PI/
 │   └── judge_groundedness_v1.yaml# juez LLM-as-judge de groundedness / abstención
 └── evals/
     ├── dataset.jsonl             # golden dataset: 31 preguntas etiquetadas
+    ├── validate_dataset.py       # valida esquema y etiquetas contra los encabezados del corpus
     ├── runner.py                 # suite ejecutable: retrieval + groundedness + rechazo
     └── results/                  # resultados JSON/Markdown de la última corrida
 ```
@@ -310,12 +311,13 @@ python src/main.py "¿Hasta qué día del mes puedo cargar una rendición de gas
 python src/main.py --interactive --strategy fixed
 ```
 
-Salida real (JSON válido por stdout):
+Salida real (JSON válido por stdout; respuesta de `q03` de la corrida versionada en
+`evals/results/section_top5.json`):
 
 ```json
 {
   "user_question": "¿Hasta qué día del mes puedo cargar una rendición de gastos?",
-  "system_answer": "Las rendiciones deben cargarse en la plataforma ExpenseHub antes del día 25 de cada mes; los reintegros ingresados después del día 25 se procesarán en el ciclo de pagos del mes siguiente. [finance_processes.md_0] [finance_processes.md_1]",
+  "system_answer": "Puedes cargar la rendición antes del día 25 de cada mes. [finance_processes.md_0] [finance_processes.md_1]",
   "chunks_related": [
     {
       "chunk_id": "finance_processes.md_1",
@@ -393,6 +395,10 @@ Ambas viven en `ingest/chunking.py` y se eligen con `--strategy`. Cada chunk gua
 | Metadatos | `section` = sección donde inicia; `sections_covered` = todas las que abarca | `section` = `sections_covered` = la sección del chunk |
 | Fortaleza esperada | Chunks uniformes, sin desperdicio | Coherencia semántica: cada chunk es una política completa y citable |
 | Debilidad esperada | Corta oraciones y listas al medio; mezcla temas en un mismo chunk | Chunks algo más grandes y de tamaño variable; secciones > 480 chars se parten en 2 |
+
+Los parámetros de chunking se validan al inicio (`chunk_size`/`max_chars` > 0,
+`overlap >= 0` y menor que el tamaño). Si una oración o token excede el máximo sin
+espacios, se corta en fragmentos de tamaño `<= max_chars` para garantizar el límite.
 
 Ejemplos reales de por qué difieren (ambos válidos como chunk, pero con distinto efecto):
 
@@ -822,6 +828,9 @@ cp .env.example .env    # completar GEMINI_API_KEY (+ LLM: GROQ_API_KEY o GEMINI
 # 1) Ingesta desde cero (crea data/chroma/ y las dos colecciones)
 python ingest/ingest.py --strategy all
 
+# (Opcional) Validar etiquetas del golden dataset contra el corpus
+python evals/validate_dataset.py
+
 # 2) Consulta con JSON y citas
 python src/main.py "¿Cuántos días me corresponden por casamiento?" --strategy section --top-k 5
 
@@ -845,5 +854,5 @@ programación para el scaffolding del repo, la redacción de código y de los pr
 Los prompts de generación y de evaluación del sistema **no** son prompts de desarrollo: son
 los artefactos versionados en `prompts/generation_v1.yaml` y
 `prompts/judge_groundedness_v1.yaml`. Las etiquetas del golden dataset se construyeron
-leyendo el corpus y se validaron con un script contra los encabezados reales; las métricas
-del README salen directamente de `evals/results/` sin edición manual.
+leyendo el corpus y se validaron con `evals/validate_dataset.py` contra los encabezados
+reales; las métricas del README salen directamente de `evals/results/` sin edición manual.

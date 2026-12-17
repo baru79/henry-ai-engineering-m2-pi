@@ -52,7 +52,7 @@ M2/PI/
 │   │   └── it_manual.md
 │   └── chroma/                   # (gitignored) índice vectorial persistido en disco
 ├── ingest/
-│   ├── chunking.py               # FixedSizeChunker + SectionChunker + metadatos
+│   ├── chunking.py               # chunk_fixed() + chunk_section() + metadatos
 │   ├── embedder.py               # embeddings Gemini (RETRIEVAL_DOCUMENT / RETRIEVAL_QUERY)
 │   ├── vector_store.py           # Chroma PersistentClient: una colección por estrategia
 │   └── ingest.py                 # CLI: python ingest/ingest.py --strategy fixed|section|all
@@ -198,7 +198,7 @@ python -c "import chromadb; print(chromadb.__version__)"
 Todas las variables están documentadas en `.env.example`; las credenciales se leen
 **siempre** desde el entorno y nunca están en el código.
 
-| Variable | Default | Descripción |
+| Variable | Valor en `.env.example` | Descripción |
 |---|---|---|
 | `LLM_PROVIDER` | `groq` | Proveedor del LLM de generación: `groq` \| `gemini` \| `openrouter` |
 | `LLM_MODEL` | `openai/gpt-oss-120b` | Modelo del proveedor elegido (Groq: `openai/gpt-oss-120b` \| `openai/gpt-oss-20b`; Gemini: `gemini-3.8-flash`; OpenRouter: `openrouter/free`) |
@@ -364,11 +364,12 @@ python evals/runner.py --strategy all --top-k 5 \
   --judge-provider groq --judge-model qwen/qwen3.8-27b --delay 13
 ```
 
-> Con `.env.example`, `JUDGE_PROVIDER=groq`, `JUDGE_MODEL=qwen/qwen3.8-27b` y
-> `EVAL_DELAY=13` ya vienen configurados en `.env`, por lo que los primeros comandos usan
-> juez separado y pacing automáticamente; los flags `--judge-provider`, `--judge-model` y
-> `--delay` permiten sobrescribirlos. Si el modelo de generación agotó su cuota diaria,
-> cambiá `LLM_MODEL` (ej. `openai/gpt-oss-20b`) o usá otro proveedor.
+> Al copiar `.env.example` a `.env`, `JUDGE_PROVIDER=groq`,
+> `JUDGE_MODEL=qwen/qwen3.8-27b` y `EVAL_DELAY=13` ya quedan configurados, por
+> lo que los primeros comandos usan juez separado y pacing automáticamente; los flags
+> `--judge-provider`, `--judge-model` y `--delay` permiten sobrescribirlos. Si el modelo
+> de generación agotó su cuota diaria, cambiá `LLM_MODEL` (ej. `openai/gpt-oss-20b`) o
+> usá otro proveedor.
 
 Los resultados se imprimen en consola y se guardan en `evals/results/`:
 
@@ -566,7 +567,7 @@ resuelve cada etiqueta contra los metadatos reales de la colección activa: un c
 relevante si `metadata.source == source` y `section ∈ metadata.sections_covered`. Así el
 **mismo dataset** mide justamente a ambas estrategias.
 
-Un script de validación verifica el esquema, los ids únicos y que todas las secciones
+`evals/validate_dataset.py` verifica el esquema, los ids únicos y que todas las secciones
 etiquetadas existan en los encabezados `##` del corpus:
 
 ```bash

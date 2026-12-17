@@ -2,13 +2,16 @@
 
 - Documentos: task_type=RETRIEVAL_DOCUMENT, en lotes.
 - Consultas: task_type=RETRIEVAL_QUERY.
-- Reintentos con backoff ante errores transitorios (429, 5xx, timeouts).
+- Reintentos con backoff ante errores transitorios (429, 5xx, timeouts),
+  respetando la espera sugerida por el proveedor y fallando rápido si la espera
+  excede el máximo (p. ej. cuota diaria agotada).
 """
 
 import time
 from typing import List, Optional
 
 from src.config import settings
+from src.llm.retry import delay_from_error_message, parse_duration_seconds
 
 _TRANSIENT_STATUS_CODES = {408, 409, 425, 429, 500, 502, 503, 504}
 _TRANSIENT_HINTS = (
@@ -38,6 +41,22 @@ def _is_transient(error: Exception) -> bool:
     return any(hint in text for hint in _TRANSIENT_HINTS)
 
 
+def _suggested_delay(error: Exception) -> Optional[float]:
+    """Espera sugerida por el SDK/API (atributo `retry_after` o texto del error)."""
+    for attr in ("retry_after", "retry_delay"):
+        value = getattr(error, attr, None)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return max(0.0, float(value))
+        if isinstance(value, str):
+            parsed = parse_duration_seconds(value)
+            if parsed is not None:
+                return max(0.0, parsed)
+    parsed = delay_from_error_message(error)
+    if parsed is None:
+        parsed = parse_duration_seconds(str(error))
+    return max(0.0, parsed) if parsed is not None else None
+
+
 class Embedder:
     """Cliente de embeddings de Gemini."""
 
@@ -50,8 +69,15 @@ class Embedder:
     def _get_client(self):
         if self._client is None:
             from google import genai
+            from google.genai import types
 
-            self._client = genai.Client(api_key=settings.GEMINI_API_KEY)
+            self._client = genai.Client(
+                api_key=settings.GEMINI_API_KEY,
+                http_options=types.HttpOptions(
+                    timeout=int(settings.API_REQUEST_TIMEOUT * 1000),
+                    retry_options=types.HttpRetryOptions(attempts=1),
+                ),
+            )
         return self._client
 
     def _embed_batch(self, texts: List[str], task_type: str) -> List[List[float]]:
@@ -90,6 +116,14 @@ class Embedder:
                     settings.API_RETRY_BASE_DELAY * (2 ** attempt),
                     settings.API_RETRY_MAX_DELAY,
                 )
+                suggested = _suggested_delay(e)
+                if suggested is not None:
+                    # Espera mayor al máximo (p. ej. cuota diaria agotada): no tiene
+                    # sentido esperar ni reintentar en esta corrida.
+                    if suggested > settings.API_RETRY_MAX_DELAY:
+                        break
+                    delay = max(delay, suggested)
+                delay = min(max(0.0, delay), settings.API_RETRY_MAX_DELAY)
                 time.sleep(delay)
 
         raise EmbeddingError(

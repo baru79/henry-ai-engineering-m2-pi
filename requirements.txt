@@ -1,18 +1,19 @@
 # Requiere Python 3.11-3.13 (probado con 3.12).
 # Python 3.14+ falla con ResolutionImpossible: chromadb depende de onnxruntime,
 # que aun no publica wheels para esas versiones.
+# Versiones fijadas (probadas juntas con Python 3.12).
 # Vector store local persistente
-chromadb>=1.0.0
+chromadb==1.5.9
 
 # Búsqueda léxica (BM25)
-rank-bm25>=0.2.2
+rank-bm25==0.2.2
 
 # Embeddings (Gemini) y proveedores de LLM
-google-genai>=3.0.0
-groq>=0.9.0
-openai>=1.35.0   # OpenRouter y compatibilidad OpenAI
+google-genai==3.11.0
+groq==1.7.0
+openai==3.71.0   # OpenRouter y compatibilidad OpenAI
 
 # Configuración y modelos
-pydantic>=2.6.0
-python-dotenv>=1.0.1
-pyyaml>=6.0.1
+pydantic==2.14.4
+python-dotenv==1.2.4
+PyYAML==6.0.5

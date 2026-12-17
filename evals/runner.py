@@ -15,11 +15,13 @@ Mide por separado, para cada estrategia de chunking y con el mismo dataset y top
 Uso:
     python evals/runner.py --strategy section --top-k 5
     python evals/runner.py --strategy all --top-k 5
-    python evals/runner.py --strategy all --top-k 5 --skip-generation   # solo retrieval
+    python evals/runner.py --strategy all --top-k 5 --skip-generation --output-dir /tmp/nubbix_evals
 """
 
 import argparse
 import json
+import math
+import os
 import statistics
 import sys
 import time
@@ -46,18 +48,54 @@ VALID_VERDICTS = {"grounded", "partially_grounded", "not_grounded", "abstained"}
 # ---------------------------------------------------------------------------
 # Dataset
 # ---------------------------------------------------------------------------
+def _validate_dataset_item(item: Any, path: Path, line_number: int) -> None:
+    def fail(message: str) -> None:
+        raise ValueError(f"{path}:{line_number}: {message}")
+
+    if not isinstance(item, dict):
+        fail("cada línea debe ser un objeto JSON.")
+    for key in ("id", "question", "type", "answerable", "expected_chunks"):
+        if key not in item:
+            fail(f"falta el campo '{key}'.")
+    if not isinstance(item["id"], str) or not item["id"].strip():
+        fail("'id' debe ser un string no vacío.")
+    if not isinstance(item["question"], str) or not item["question"].strip():
+        fail("'question' debe ser un string no vacío.")
+    if not isinstance(item["type"], str) or not item["type"].strip():
+        fail("'type' debe ser un string no vacío.")
+    if not isinstance(item["answerable"], bool):
+        fail("'answerable' debe ser boolean (true/false).")
+    expected_chunks = item["expected_chunks"]
+    if not isinstance(expected_chunks, list):
+        fail("'expected_chunks' debe ser una lista.")
+    if item["answerable"] and not expected_chunks:
+        fail("'expected_chunks' no puede estar vacío si answerable=true.")
+    for index, expected in enumerate(expected_chunks):
+        if not isinstance(expected, dict):
+            fail(f"'expected_chunks[{index}]' debe ser un objeto.")
+        for key in ("source", "section"):
+            value = expected.get(key)
+            if not isinstance(value, str) or not value.strip():
+                fail(f"'expected_chunks[{index}].{key}' debe ser un string no vacío.")
+
+
 def load_jsonl(path: Path) -> List[Dict[str, Any]]:
     if not path.exists():
         raise FileNotFoundError(f"No se encontró el dataset: {path}")
     items: List[Dict[str, Any]] = []
+    seen_ids = set()
     for line_number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         line = raw.strip()
         if not line:
             continue
-        item = json.loads(line)
-        for key in ("id", "question", "type", "answerable", "expected_chunks"):
-            if key not in item:
-                raise ValueError(f"{path}:{line_number}: falta el campo '{key}'.")
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"{path}:{line_number}: JSON inválido ({e.msg}).") from e
+        _validate_dataset_item(item, path, line_number)
+        if item["id"] in seen_ids:
+            raise ValueError(f"{path}:{line_number}: id duplicado '{item['id']}'.")
+        seen_ids.add(item["id"])
         items.append(item)
     if not items:
         raise ValueError(f"El dataset {path} está vacío.")
@@ -217,35 +255,43 @@ def _mean(values: List[float]) -> Optional[float]:
 def _aggregate(rows: List[Dict[str, Any]], skip_generation: bool) -> Dict[str, Any]:
     answerable = [r for r in rows if r["answerable"]]
     out_of_scope = [r for r in rows if not r["answerable"]]
+    retrieval_rows = [r for r in answerable if r.get("retrieval")]
 
     summary: Dict[str, Any] = {
         "n_questions": len(rows),
         "n_answerable": len(answerable),
         "n_out_of_scope": len(out_of_scope),
         "retrieval": {
-            "precision_at_k": _mean([r["retrieval"]["precision_at_k"] for r in answerable]),
-            "recall_at_k": _mean([r["retrieval"]["recall_at_k"] for r in answerable]),
-            "hit_rate_at_k": _mean([r["retrieval"]["hit_rate_at_k"] for r in answerable]),
-            "mrr_at_k": _mean([r["retrieval"]["mrr_at_k"] for r in answerable]),
+            "precision_at_k": _mean([r["retrieval"]["precision_at_k"] for r in retrieval_rows]),
+            "recall_at_k": _mean([r["retrieval"]["recall_at_k"] for r in retrieval_rows]),
+            "hit_rate_at_k": _mean([r["retrieval"]["hit_rate_at_k"] for r in retrieval_rows]),
+            "mrr_at_k": _mean([r["retrieval"]["mrr_at_k"] for r in retrieval_rows]),
         },
     }
     if not skip_generation:
+        judged = [r for r in answerable if r.get("judge")]
         summary["generation"] = {
-            "groundedness_mean": _mean([r["judge"]["groundedness"] for r in answerable]),
+            "groundedness_mean": _mean([r["judge"]["groundedness"] for r in judged]),
             "grounded_rate": _mean(
-                [1.0 if r["judge"]["verdict"] == "grounded" else 0.0 for r in answerable]
+                [1.0 if r["judge"]["verdict"] == "grounded" else 0.0 for r in judged]
             ),
             "abstention_rate_on_answerable": _mean(
-                [1.0 if r["judge"]["abstained"] else 0.0 for r in answerable]
+                [1.0 if r["judge"]["abstained"] else 0.0 for r in judged]
             ),
         }
-        correct = sum(1 for r in out_of_scope if r["judge"]["abstained"])
+        judged_scope = [r for r in out_of_scope if r.get("judge")]
+        correct = sum(1 for r in judged_scope if r["judge"]["abstained"])
         summary["rejection"] = {
-            "rejection_accuracy": round(correct / len(out_of_scope), 4) if out_of_scope else None,
+            "rejection_accuracy": (
+                round(correct / len(judged_scope), 4) if judged_scope else None
+            ),
             "correct_rejections": correct,
-            "out_of_scope_questions": len(out_of_scope),
-            "false_answers": len(out_of_scope) - correct,
+            "out_of_scope_questions": len(judged_scope),
+            "false_answers": len(judged_scope) - correct,
         }
+    failed_ids = [r["id"] for r in rows if r.get("error") or r.get("judge_error")]
+    if failed_ids:
+        summary["errors"] = {"count": len(failed_ids), "ids": failed_ids}
     return summary
 
 
@@ -256,86 +302,29 @@ def _by_type(rows: List[Dict[str, Any]], skip_generation: bool) -> Dict[str, Any
     return {type_name: _aggregate(group, skip_generation) for type_name, group in sorted(groups.items())}
 
 
-def evaluate_strategy(
+def _write_json(path: Path, payload: Dict[str, Any]) -> None:
+    """Escritura atómica para no dejar el JSON parcial corrupto si se corta la corrida."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _build_result(
     strategy: str,
     top_k: int,
-    dataset: List[Dict[str, Any]],
     dataset_name: str,
-    skip_generation: bool = False,
-    judge_provider: Optional[str] = None,
-    judge_model: Optional[str] = None,
-    delay: float = 0.0,
+    run_at: str,
+    rows: List[Dict[str, Any]],
+    generator: Any,
+    judge: Optional[GroundednessJudge],
+    skip_generation: bool,
 ) -> Dict[str, Any]:
-    service: Optional[RAGService] = None
-    if skip_generation:
-        # Solo retrieval: no se instancia el generador ni se hacen llamadas al LLM.
-        from src.retrieval.retriever import HybridRetriever
-
-        retriever = HybridRetriever(strategy=strategy, top_k=top_k)
-        generator = None
-    else:
-        service = RAGService(strategy=strategy, top_k=top_k)
-        retriever = service.retriever
-        generator = service.generator
-
-    judge = None
-    if not skip_generation:
-        judge_llm = (
-            LLMFactory.create(judge_provider, judge_model)
-            if (judge_provider or judge_model)
-            else None
-        )
-        judge = GroundednessJudge(provider=judge_llm)
-    chunks_meta = retriever.chunks
-    rows: List[Dict[str, Any]] = []
-
-    print(f"\n=== Evaluando estrategia '{strategy}' (top_k={top_k}, {len(dataset)} preguntas) ===", flush=True)
-    for index, item in enumerate(dataset, start=1):
-        question = item["question"]
-        if skip_generation:
-            retrieved = retriever.retrieve_with_debug(question)
-            response = None
-        else:
-            assert service is not None
-            response, retrieved = service.answer_with_trace(question)
-        retrieved_ids = [c.chunk_id for c in retrieved]
-
-        row: Dict[str, Any] = {
-            "id": item["id"],
-            "type": item["type"],
-            "answerable": bool(item["answerable"]),
-            "question": question,
-            "retrieved_ids": retrieved_ids,
-            "retrieved_sections": [f"{c.source} :: {c.section}" for c in retrieved],
-            "system_answer": response.system_answer if response is not None else None,
-            "cited_chunk_ids": [c.chunk_id for c in response.chunks_related] if response is not None else [],
-        }
-
-        if item["answerable"]:
-            row["retrieval"] = retrieval_metrics(retrieved_ids, item["expected_chunks"], chunks_meta, top_k)
-        else:
-            row["retrieval"] = None
-
-        if judge is not None and response is not None:
-            row["judge"] = judge.evaluate(question, response.system_answer, response.chunks_related)
-
-        rows.append(row)
-
-        if item["answerable"]:
-            m = row["retrieval"]
-            status = f"P@{top_k}={m['precision_at_k']:.2f} R@{top_k}={m['recall_at_k']:.2f}"
-        else:
-            abstained = row.get("judge", {}).get("abstained")
-            status = "rechazo=OK" if abstained else ("rechazo=FALLO" if judge is not None else "fuera de alcance")
-        print(f"  [{index:02d}/{len(dataset)}] {item['id']} ({item['type']:<17}) {status}", flush=True)
-        if delay > 0 and index < len(dataset):
-            time.sleep(delay)
-
     return {
         "strategy": strategy,
         "top_k": top_k,
         "dataset": dataset_name,
-        "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "run_at": run_at,
         "config": {
             "retrieval": {
                 "method": "RRF (Reciprocal Rank Fusion)",
@@ -367,6 +356,127 @@ def evaluate_strategy(
         "by_type": _by_type(rows, skip_generation),
         "results": rows,
     }
+
+
+def evaluate_strategy(
+    strategy: str,
+    top_k: int,
+    dataset: List[Dict[str, Any]],
+    dataset_name: str,
+    skip_generation: bool = False,
+    judge_provider: Optional[str] = None,
+    judge_model: Optional[str] = None,
+    delay: float = 0.0,
+    partial_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    service: Optional[RAGService] = None
+    if skip_generation:
+        # Solo retrieval: no se instancia el generador ni se hacen llamadas al LLM.
+        from src.retrieval.retriever import HybridRetriever
+
+        retriever = HybridRetriever(strategy=strategy, top_k=top_k)
+        generator = None
+    else:
+        service = RAGService(strategy=strategy, top_k=top_k)
+        retriever = service.retriever
+        generator = service.generator
+
+    judge = None
+    if not skip_generation:
+        judge_llm = (
+            LLMFactory.create(judge_provider, judge_model)
+            if (judge_provider or judge_model)
+            else None
+        )
+        judge = GroundednessJudge(provider=judge_llm)
+    chunks_meta = retriever.chunks
+    rows: List[Dict[str, Any]] = []
+    run_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+    print(f"\n=== Evaluando estrategia '{strategy}' (top_k={top_k}, {len(dataset)} preguntas) ===", flush=True)
+    for index, item in enumerate(dataset, start=1):
+        question = item["question"]
+        row: Dict[str, Any] = {
+            "id": item["id"],
+            "type": item["type"],
+            "answerable": bool(item["answerable"]),
+            "question": question,
+            "retrieved_ids": [],
+            "retrieved_sections": [],
+            "system_answer": None,
+            "cited_chunk_ids": [],
+            "retrieval": None,
+        }
+        response = None
+        retrieved = []
+        retrieval_ok = True
+        try:
+            retrieved = retriever.retrieve_with_debug(question)
+        except Exception as e:  # se registra y se sigue con la próxima pregunta
+            retrieval_ok = False
+            row["error"] = f"retrieval: {type(e).__name__}: {e}"
+
+        if retrieval_ok:
+            retrieved_ids = [c.chunk_id for c in retrieved]
+            row["retrieved_ids"] = retrieved_ids
+            row["retrieved_sections"] = [f"{c.source} :: {c.section}" for c in retrieved]
+
+            if item["answerable"]:
+                row["retrieval"] = retrieval_metrics(
+                    retrieved_ids, item["expected_chunks"], chunks_meta, top_k
+                )
+
+            if not skip_generation:
+                assert service is not None
+                try:
+                    response = service.answer_with_chunks(question, retrieved)
+                except Exception as e:  # fallo de generación: se conserva el retrieval
+                    row["error"] = f"generation: {type(e).__name__}: {e}"
+                else:
+                    row["system_answer"] = response.system_answer
+                    row["cited_chunk_ids"] = [c.chunk_id for c in response.chunks_related]
+                    if judge is not None:
+                        try:
+                            row["judge"] = judge.evaluate(
+                                question, response.system_answer, response.chunks_related
+                            )
+                        except Exception as e:
+                            row["judge_error"] = f"judge: {type(e).__name__}: {e}"
+
+        rows.append(row)
+
+        # Guardado incremental: si la corrida se corta, queda el progreso hasta la
+        # última pregunta procesada en vez de perder todo.
+        if partial_path is not None:
+            _write_json(
+                partial_path,
+                _build_result(
+                    strategy, top_k, dataset_name, run_at, rows, generator, judge, skip_generation
+                ),
+            )
+
+        if item["answerable"]:
+            m = row.get("retrieval")
+            if m is not None:
+                status = f"P@{top_k}={m['precision_at_k']:.2f} R@{top_k}={m['recall_at_k']:.2f}"
+            else:
+                status = "retrieval=ERROR"
+        elif not retrieval_ok:
+            status = "retrieval=ERROR"
+        else:
+            abstained = row.get("judge", {}).get("abstained")
+            status = "rechazo=OK" if abstained else ("rechazo=FALLO" if row.get("judge") else "sin evaluar")
+        error_text = row.get("error") or row.get("judge_error")
+        if error_text:
+            short_error = error_text if len(error_text) <= 140 else error_text[:137] + "..."
+            status += f" | ERROR: {short_error}"
+        print(f"  [{index:02d}/{len(dataset)}] {item['id']} ({item['type']:<17}) {status}", flush=True)
+        if delay > 0 and index < len(dataset):
+            time.sleep(delay)
+
+    return _build_result(
+        strategy, top_k, dataset_name, run_at, rows, generator, judge, skip_generation
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -479,6 +589,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     suffix = output_suffix(args.limit, args.skip_generation)
 
     try:
+        if args.top_k < 1:
+            raise ValueError("--top-k debe ser un entero >= 1.")
+        if args.limit is not None and args.limit < 1:
+            raise ValueError("--limit debe ser un entero >= 1.")
+        if args.delay is not None and (args.delay < 0 or not math.isfinite(args.delay)):
+            raise ValueError("--delay debe ser un número >= 0.")
+
         dataset = load_jsonl(dataset_path)
         if args.limit:
             dataset = dataset[: args.limit]
@@ -486,6 +603,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
         all_results: List[Dict[str, Any]] = []
         for strategy in strategies:
+            out_file = output_dir / f"{strategy}_top{args.top_k}{suffix}.json"
             result = evaluate_strategy(
                 strategy=strategy,
                 top_k=args.top_k,
@@ -495,11 +613,18 @@ def main(argv: Optional[List[str]] = None) -> int:
                 judge_provider=args.judge_provider or settings.JUDGE_PROVIDER,
                 judge_model=args.judge_model or settings.JUDGE_MODEL,
                 delay=settings.EVAL_DELAY if args.delay is None else args.delay,
+                partial_path=out_file,
             )
             all_results.append(result)
-            out_file = output_dir / f"{strategy}_top{args.top_k}{suffix}.json"
-            out_file.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+            _write_json(out_file, result)
             print(f"Resultados guardados en: {out_file}")
+            errors = result["summary"].get("errors")
+            if errors:
+                print(
+                    f"  [AVISO] {errors['count']} pregunta(s) con error, excluidas de las "
+                    f"métricas afectadas: {', '.join(errors['ids'])}",
+                    file=sys.stderr,
+                )
 
         table = summary_markdown(all_results, args.top_k)
         print("\n=== Resumen ===")

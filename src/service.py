@@ -22,13 +22,12 @@ class RAGService:
         self.strategy = self.retriever.strategy
         self.top_k = self.retriever.top_k
 
-    def answer_with_trace(self, question: str) -> Tuple[QueryResponse, List[RetrievedChunk]]:
-        """Responde la pregunta y devuelve también los chunks recuperados (para evals/debug)."""
+    def answer_with_chunks(self, question: str, retrieved: List[RetrievedChunk]) -> QueryResponse:
+        """Genera la respuesta a partir de chunks ya recuperados (útil para evals)."""
         question = (question or "").strip()
         if not question:
             raise ValueError("La pregunta no puede estar vacía.")
 
-        retrieved = self.retriever.retrieve_with_debug(question)
         answer_text, cited_ids, _answerable = self.generator.answer(question, retrieved)
 
         by_id = {chunk.chunk_id: chunk for chunk in retrieved}
@@ -46,11 +45,20 @@ class RAGService:
             for chunk_id in ordered_cited
         ]
 
-        response = QueryResponse(
+        return QueryResponse(
             user_question=question,
             system_answer=answer_text,
             chunks_related=chunks_related,
         )
+
+    def answer_with_trace(self, question: str) -> Tuple[QueryResponse, List[RetrievedChunk]]:
+        """Responde la pregunta y devuelve también los chunks recuperados (para evals/debug)."""
+        question = (question or "").strip()
+        if not question:
+            raise ValueError("La pregunta no puede estar vacía.")
+
+        retrieved = self.retriever.retrieve_with_debug(question)
+        response = self.answer_with_chunks(question, retrieved)
         return response, retrieved
 
     def answer(self, question: str) -> QueryResponse:

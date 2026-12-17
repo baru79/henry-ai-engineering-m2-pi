@@ -204,7 +204,7 @@ Todas las variables están documentadas en `.env.example`; las credenciales se l
 | `JUDGE_PROVIDER` / `JUDGE_MODEL` | `groq` / `qwen/qwen3.8-27b` | Proveedor y modelo del juez de groundedness en las evals. Si se omiten (o se comentan), el juez usa el mismo LLM de generación. Usar otro modelo separa los cupos del free tier. **Si cambiás `LLM_PROVIDER`, cambiá también estas variables o comentalas** |
 | `EVAL_DELAY` | `13` | Segundos de pausa entre preguntas en las evals (evita el límite de 8.000 tokens/minuto de Groq free tier; `0` = sin pausa) |
 | `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | — | Claves de API. **`GEMINI_API_KEY` es obligatoria siempre** (embeddings) |
-| `API_MAX_RETRIES`, `API_RETRY_BASE_DELAY`, `API_RETRY_MAX_DELAY`, `API_REQUEST_TIMEOUT` | `6`, `1.0`, `45.0`, `60.0` | Reintentos con backoff ante 429/5xx/timeouts |
+| `API_MAX_RETRIES`, `API_RETRY_BASE_DELAY`, `API_RETRY_MAX_DELAY`, `API_REQUEST_TIMEOUT` | `6`, `1.0`, `45.0`, `60.0` | Reintentos con backoff y timeout HTTP para LLM y embeddings |
 | `MAX_RETRIES` | `2` | Reintentos si el LLM no devuelve un JSON válido |
 | `EMBEDDING_MODEL` | `gemini-embedding-001` | Modelo de embeddings |
 | `EMBEDDING_DIMENSIONS` | `768` | Dimensión de salida solicitada al modelo |
@@ -505,14 +505,19 @@ robustez ante consultas con sinónimos o jerga.
 - **Cliente multi-proveedor** (`src/llm/`, reutilizado del M1): `LLMFactory` + adaptadores
   para **Groq**, **Gemini** y **OpenRouter**, con modo texto o JSON. Ante errores
   transitorios (429, 5xx, timeouts) reintenta con backoff exponencial respetando la espera
-  que informa el proveedor (`retry-after` / "retry in Xs").
+  que informa el proveedor (`retry-after` / "retry in 14h20m" / "13m59.999s") y falla
+  rápido si esa espera excede `API_RETRY_MAX_DELAY` (p. ej. cuota diaria agotada).
+- **Embeddings con la misma política** (`ingest/embedder.py`): cliente Gemini con timeout
+  HTTP (`API_REQUEST_TIMEOUT`), reintentos con backoff y espera sugerida, y fallo rápido
+  ante cuotas diarias.
 - **Manejo de errores básico**: pregunta vacía → error claro y exit code ≠ 0; estrategia
   inválida → mensaje con opciones; colección inexistente → indica el comando de ingesta;
   falta de API key o placeholder de `.env.example` → error explícito al inicio
   (`config.validate_*`); fallo del LLM o de los embeddings de la consulta tras agotar
   reintentos → error legible por stderr, sin stacktrace crudo.
-- **Reproducibilidad**: dependencias en `requirements.txt`, parámetros por `.env`,
-  ingesta idempotente desde cero, `data/chroma/`, `.env` y `.venv` fuera de Git.
+- **Reproducibilidad**: dependencias fijadas con versión exacta en `requirements.txt`,
+  parámetros por `.env`, ingesta idempotente desde cero, `data/chroma/`, `.env` y `.venv`
+  fuera de Git.
 
 ---
 
@@ -553,8 +558,18 @@ Formato de cada línea:
 evidencia esperada se etiqueta a nivel **sección** (`source` + `section`). El runner
 resuelve cada etiqueta contra los metadatos reales de la colección activa: un chunk es
 relevante si `metadata.source == source` y `section ∈ metadata.sections_covered`. Así el
-**mismo dataset** mide justamente a ambas estrategias. Un script de validación verifica que
-todas las secciones etiquetadas existan en los encabezados `##` del corpus.
+**mismo dataset** mide justamente a ambas estrategias.
+
+Un script de validación verifica el esquema, los ids únicos y que todas las secciones
+etiquetadas existan en los encabezados `##` del corpus:
+
+```bash
+python evals/validate_dataset.py
+# imprime el resumen y "OK: todas las etiquetas del dataset son válidas."
+```
+
+También se valida automáticamente al inicio de `evals/runner.py` (esquema y tipos), de modo
+que un dataset corrupto falla con un mensaje que indica archivo y línea.
 
 *Limitación conocida*: en la estrategia `section`, las secciones que se parten en 2 chunks
 (5 de 18) hacen que ambos fragmentos cuenten como relevantes para su sección; eso vuelve a
@@ -587,6 +602,12 @@ Sobre generación (27 answerable), con el juez `prompts/judge_groundedness_v1.ya
 El runner guarda el detalle por pregunta (chunks recuperados, respuesta, veredicto del
 juez, claims no sostenidos) en `evals/results/{strategy}_top5.json` y el resumen por tipo
 en `by_type`.
+
+**Resiliencia**: si una pregunta falla (embedding, generación o juez), la fila registra el
+error (`error` / `judge_error`) y la corrida continúa con la siguiente; las métricas
+afectadas excluyen esa pregunta y el resumen lo informa en `summary.errors`. El JSON se
+guarda incrementalmente después de cada pregunta (escritura atómica), así una interrupción
+no pierde el progreso. `--top-k`, `--limit` y `--delay` se validan al inicio.
 
 ---
 

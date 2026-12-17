@@ -8,22 +8,38 @@ from src.config import settings
 from src.llm.base import LLMProvider, LLMProviderError, LLMResponse
 
 
-def _delay_from_error_message(error: Exception) -> Optional[float]:
+_DURATION_UNIT_SECONDS = {"h": 3600.0, "m": 60.0, "s": 1.0, "ms": 0.001}
+_DURATION_TOKEN_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(ms|h|m|s)", re.IGNORECASE)
+_SUGGESTED_WAIT_RE = re.compile(
+    r"(?:retry\s+in|retrydelay['\"]?\s*:\s*['\"]?|try\s+again\s+in)\s*"
+    r"((?:\d+(?:\.\d+)?\s*(?:ms|h|m|s)\s*)+)",
+    re.IGNORECASE,
+)
+
+
+def parse_duration_seconds(text: str) -> Optional[float]:
+    """Convierte '13m59.999s', '14h', '1h2m3s' o '500ms' a segundos."""
+    total = 0.0
+    found = False
+    for value, unit in _DURATION_TOKEN_RE.findall(text):
+        total += float(value) * _DURATION_UNIT_SECONDS[unit.lower()]
+        found = True
+    return total if found else None
+
+
+def delay_from_error_message(error: Exception) -> Optional[float]:
     """Extrae la espera sugerida cuando el proveedor la informa en el texto (429)."""
     text = str(error)
-    patterns = (
-        r"retry in ([\d.]+)\s*s",
-        r"retryDelay['\"]?\s*:\s*['\"]?([\d.]+)s",
-    )
-    for pattern in patterns:
-        match = re.search(pattern, text, re.IGNORECASE)
-        if match:
-            return float(match.group(1))
-    match = re.search(r"try again in ([\d.]+)\s*(ms|s)", text, re.IGNORECASE)
+    match = _SUGGESTED_WAIT_RE.search(text)
     if match:
-        value = float(match.group(1))
-        return value / 1000.0 if match.group(2).lower() == "ms" else value
+        parsed = parse_duration_seconds(match.group(1))
+        if parsed is not None:
+            return parsed
     return None
+
+
+# Alias interno histórico.
+_delay_from_error_message = delay_from_error_message
 
 
 def generate_with_retry(
@@ -51,7 +67,7 @@ def generate_with_retry(
             delay = settings.API_RETRY_BASE_DELAY * (2 ** (attempt - 1))
             suggested = e.retry_after
             if suggested is None:
-                suggested = _delay_from_error_message(e)
+                suggested = delay_from_error_message(e)
             if suggested is not None:
                 # Cuota diaria agotada (p. ej. retry in 14h): no tiene sentido esperar
                 # ni reintentar en esta corrida; se propaga el error de inmediato.

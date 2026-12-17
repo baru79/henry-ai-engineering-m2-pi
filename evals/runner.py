@@ -403,6 +403,16 @@ def summary_markdown(results: List[Dict[str, Any]], top_k: int) -> str:
     return "\n".join(lines) + "\n"
 
 
+def output_suffix(limit: Optional[int], skip_generation: bool) -> str:
+    """Sufijo para corridas parciales y no pisar los resultados completos versionados."""
+    parts = []
+    if limit:
+        parts.append(f"limit{limit}")
+    if skip_generation:
+        parts.append("retrieval")
+    return f"_{'_'.join(parts)}" if parts else ""
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Suite de evals de Nubbix Assist.")
     parser.add_argument(
@@ -466,6 +476,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     strategies = list(settings.VALID_STRATEGIES) if args.strategy == "all" else [args.strategy]
     dataset_path = Path(args.dataset)
     output_dir = Path(args.output_dir)
+    suffix = output_suffix(args.limit, args.skip_generation)
 
     try:
         dataset = load_jsonl(dataset_path)
@@ -486,7 +497,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 delay=settings.EVAL_DELAY if args.delay is None else args.delay,
             )
             all_results.append(result)
-            out_file = output_dir / f"{strategy}_top{args.top_k}.json"
+            out_file = output_dir / f"{strategy}_top{args.top_k}{suffix}.json"
             out_file.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             print(f"Resultados guardados en: {out_file}")
 
@@ -494,9 +505,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("\n=== Resumen ===")
         print(table)
 
-        comparison_file = output_dir / f"comparison_top{args.top_k}.md"
-        comparison_file.write_text(table, encoding="utf-8")
-        print(f"Tabla comparativa guardada en: {comparison_file}")
+        if len(strategies) > 1:
+            comparison_file = output_dir / f"comparison_top{args.top_k}{suffix}.md"
+            comparison_file.write_text(table, encoding="utf-8")
+            print(f"Tabla comparativa guardada en: {comparison_file}")
+        else:
+            print(
+                "Se evaluó una sola estrategia: no se genera tabla comparativa "
+                "(así no se sobrescribe comparison_top*.md de la corrida completa)."
+            )
     except (FileNotFoundError, ValueError, GenerationError, LLMProviderError, RuntimeError) as e:
         print(f"Error en la suite de evals: {e}", file=sys.stderr)
         text = str(e).lower()

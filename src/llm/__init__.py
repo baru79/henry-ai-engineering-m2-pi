@@ -33,9 +33,14 @@ class LLMFactory:
                 f"Opciones disponibles: {cls.list_supported_providers()}."
             )
         settings.validate_provider_keys(provider_key)
+        # `LLM_MODEL` es específico del proveedor configurado para generación.
+        # Si se pide otro proveedor (p. ej. el juez), no se le reenvía un modelo
+        # ajeno: se usa el default de ese proveedor salvo que se indique uno.
+        if model is None and provider_key == settings.LLM_PROVIDER:
+            model = settings.LLM_MODEL
         return provider_cls(
             api_key=settings.get_api_key(provider_key),
-            model=model or settings.LLM_MODEL,
+            model=model,
             timeout=settings.API_REQUEST_TIMEOUT,
         )
 

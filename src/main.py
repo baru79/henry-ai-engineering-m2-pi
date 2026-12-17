@@ -15,10 +15,13 @@ import sys
 from pathlib import Path
 from typing import List, Optional
 
+import yaml
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from ingest.embedder import EmbeddingError  # noqa: E402
 from ingest.vector_store import CollectionNotFoundError  # noqa: E402
 from src.config import settings  # noqa: E402
 from src.generation import GenerationError  # noqa: E402
@@ -67,7 +70,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     try:
         service = RAGService(strategy=args.strategy, top_k=args.top_k)
-    except (ValueError, CollectionNotFoundError) as e:
+    except (ValueError, CollectionNotFoundError, FileNotFoundError, yaml.YAMLError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
 
@@ -82,7 +85,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     continue
                 try:
                     _print_response(service.answer(question))
-                except (ValueError, GenerationError, LLMProviderError) as e:
+                except (ValueError, GenerationError, LLMProviderError, EmbeddingError) as e:
                     print(f"Error: {e}", file=sys.stderr)
         except (EOFError, KeyboardInterrupt):
             print()
@@ -90,7 +93,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     try:
         _print_response(service.answer(args.question))
-    except (ValueError, GenerationError, LLMProviderError) as e:
+    except (ValueError, GenerationError, LLMProviderError, EmbeddingError) as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
     return 0

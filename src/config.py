@@ -13,6 +13,19 @@ from dotenv import load_dotenv
 ROOT_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(dotenv_path=ROOT_DIR / ".env")
 
+_PLACEHOLDER_KEY_PREFIXES = ("tu_", "your_", "replace_", "changeme", "placeholder")
+_PLACEHOLDER_KEY_HINTS = ("api_key_aqui", "tu_api_key", "your_api_key")
+
+
+def _is_placeholder_api_key(value: Optional[str]) -> bool:
+    """Detecta los valores de ejemplo de `.env.example` (no son claves reales)."""
+    normalized = (value or "").strip().lower()
+    if not normalized:
+        return False
+    if normalized.startswith(_PLACEHOLDER_KEY_PREFIXES):
+        return True
+    return any(hint in normalized for hint in _PLACEHOLDER_KEY_HINTS)
+
 
 def _path_from_env(var_name: str, default: str) -> Path:
     """Resuelve una ruta de entorno relativa al root del proyecto."""
@@ -95,10 +108,17 @@ class Settings:
     @classmethod
     def validate_provider_keys(cls, provider: str) -> None:
         """Falla temprano con un mensaje claro si falta la clave del proveedor."""
-        if not cls.get_api_key(provider):
+        key = cls.get_api_key(provider)
+        if not key:
             raise ValueError(
                 f"Falta la API key del proveedor '{provider}'. "
                 f"Configurala en tu .env como {provider.upper()}_API_KEY "
+                f"(ver .env.example)."
+            )
+        if _is_placeholder_api_key(key):
+            raise ValueError(
+                f"La API key del proveedor '{provider}' parece un valor de ejemplo "
+                f"('{key[:24]}...'). Reemplazala por una clave real en tu .env "
                 f"(ver .env.example)."
             )
 
@@ -109,6 +129,12 @@ class Settings:
             raise ValueError(
                 "Falta GEMINI_API_KEY (se usa para los embeddings con "
                 f"{cls.EMBEDDING_MODEL}). Configurala en tu .env (ver .env.example)."
+            )
+        if _is_placeholder_api_key(cls.GEMINI_API_KEY):
+            raise ValueError(
+                "GEMINI_API_KEY parece un valor de ejemplo "
+                f"('{cls.GEMINI_API_KEY[:24]}...'). Reemplazala por una clave real "
+                "en tu .env (ver .env.example)."
             )
 
 

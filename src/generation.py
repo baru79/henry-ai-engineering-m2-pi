@@ -16,10 +16,19 @@ from src.models import RetrievedChunk
 from src.prompt_loader import PromptLoader, PromptTemplate
 
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.DOTALL)
+_CHUNK_ID_CITATION_RE = re.compile(r"\[[A-Za-z0-9_.\-/]+\.md_\d+\]")
 
 
 class GenerationError(RuntimeError):
     """El LLM no devolvió una respuesta parseable con el contrato esperado."""
+
+
+class CitationError(ValueError):
+    """El LLM respondió afirmando algo pero sin citar ningún chunk_id válido."""
+
+    def __init__(self, message: str, answer: str):
+        super().__init__(message)
+        self.answer = answer
 
 
 def parse_json_object(content: str) -> Dict[str, Any]:
@@ -61,12 +70,15 @@ class Generator:
 
         - Si el modelo marca `answerable=false` (rechazo honesto), no se citan chunks.
         - Las citas se restringen a chunk_id reales del contexto recuperado.
-        - Si respondió sin citar IDs válidos, se asocian los chunks del contexto.
+        - Si responde sin citar IDs válidos, se reintenta con un recordatorio de los
+          IDs disponibles. Si aun así no cita, no se inventan citas: se recuperan
+          solo las que aparezcan en el texto y `chunks_related` puede quedar vacío.
         """
-        user_prompt = self.prompt.render_user_prompt(
+        base_user_prompt = self.prompt.render_user_prompt(
             question=question.strip(),
             context=format_chunks_for_generation(chunks),
         )
+        user_prompt = base_user_prompt
         last_error: Optional[Exception] = None
         for _attempt in range(settings.MAX_RETRIES + 1):
             response = generate_with_retry(
@@ -78,11 +90,49 @@ class Generator:
             try:
                 data = parse_json_object(response.content)
                 return self._validate(data, chunks)
+            except CitationError as e:
+                last_error = e
+                user_prompt = self._citation_retry_prompt(base_user_prompt, chunks)
             except (ValueError, TypeError, KeyError) as e:
                 last_error = e
+                user_prompt = base_user_prompt
+
+        if isinstance(last_error, CitationError):
+            # Fallback honesto: no atribuir todos los chunks del contexto a una
+            # respuesta que no los citó. Solo se conservan citas válidas visibles.
+            valid_ids = [c.chunk_id for c in chunks]
+            recovered = [cid for cid in valid_ids if f"[{cid}]" in last_error.answer]
+            if recovered:
+                return last_error.answer, recovered, True
+            cleaned = self._strip_invalid_citations(last_error.answer, valid_ids)
+            return cleaned, [], True
         raise GenerationError(
             f"El LLM no devolvió un JSON válido tras {settings.MAX_RETRIES + 1} intentos: {last_error}"
         )
+
+    @staticmethod
+    def _citation_retry_prompt(base_prompt: str, chunks: List[RetrievedChunk]) -> str:
+        """Agrega un recordatorio con los IDs válidos para corregir una respuesta sin citas."""
+        valid_ids = ", ".join(chunk.chunk_id for chunk in chunks) or "(sin chunks)"
+        return (
+            f"{base_prompt}\n\n"
+            "CORRECCIÓN: tu respuesta anterior no citó ningún chunk_id válido. "
+            "Volvé a responder el JSON y en 'cited_chunks' usá únicamente estos IDs: "
+            f"{valid_ids}. Si la documentación no alcanza, respondé con answerable=false."
+        )
+
+    @staticmethod
+    def _strip_invalid_citations(answer: str, valid_ids: List[str]) -> str:
+        """Elimina del texto citas con IDs que no pertenecen al contexto recuperado."""
+
+        def replace(match: "re.Match[str]") -> str:
+            chunk_id = match.group(0)[1:-1]
+            return match.group(0) if chunk_id in valid_ids else ""
+
+        cleaned = _CHUNK_ID_CITATION_RE.sub(replace, answer)
+        cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+        cleaned = re.sub(r"\s+([.,;:])", r"\1", cleaned).strip()
+        return cleaned or answer
 
     @staticmethod
     def _validate(data: Dict[str, Any], chunks: List[RetrievedChunk]) -> Tuple[str, List[str], bool]:
@@ -105,8 +155,10 @@ class Generator:
         if not answerable:
             return answer, [], False
         if not cited:
-            # Respondió sin citar IDs válidos: se dejan como relacionados los chunks del contexto.
-            cited = valid_ids
+            raise CitationError(
+                "La respuesta no cita ningún chunk_id válido del contexto recuperado.",
+                answer,
+            )
         # Garantizar que cada chunk citado aparezca también en el texto de la respuesta.
         missing = [chunk_id for chunk_id in cited if chunk_id not in answer]
         if missing:

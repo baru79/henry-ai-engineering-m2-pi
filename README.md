@@ -120,7 +120,7 @@ evals/dataset.jsonl (31 preguntas: 27 answerable + 4 fuera de alcance)
        groundedness 0..1 · verdict · unsupported_claims · abstained
   → RECHAZO HONESTO: preguntas answerable=false → ¿el sistema se abstiene honestamente?
        rejection_accuracy = abstenciones correctas / preguntas fuera de alcance
-  → salida: consola + evals/results/{strategy}_top{k}.json + comparison_top{k}.md
+  → salida: consola + evals/results/{strategy}_top{k}.json (+ comparison_top{k}.md si se comparan ambas)
 ```
 
 ---
@@ -201,7 +201,7 @@ Todas las variables están documentadas en `.env.example`; las credenciales se l
 |---|---|---|
 | `LLM_PROVIDER` | `groq` | Proveedor del LLM de generación: `groq` \| `gemini` \| `openrouter` |
 | `LLM_MODEL` | `openai/gpt-oss-120b` | Modelo del proveedor elegido (Groq: `openai/gpt-oss-120b` \| `openai/gpt-oss-20b`; Gemini: `gemini-3.8-flash`; OpenRouter: `openrouter/free`) |
-| `JUDGE_PROVIDER` / `JUDGE_MODEL` | `groq` / `qwen/qwen3.8-27b` | Proveedor y modelo del juez de groundedness en las evals. Si se omiten, el juez usa el mismo LLM de generación. Usar otro modelo separa los cupos del free tier |
+| `JUDGE_PROVIDER` / `JUDGE_MODEL` | `groq` / `qwen/qwen3.8-27b` | Proveedor y modelo del juez de groundedness en las evals. Si se omiten (o se comentan), el juez usa el mismo LLM de generación. Usar otro modelo separa los cupos del free tier. **Si cambiás `LLM_PROVIDER`, cambiá también estas variables o comentalas** |
 | `EVAL_DELAY` | `13` | Segundos de pausa entre preguntas en las evals (evita el límite de 8.000 tokens/minuto de Groq free tier; `0` = sin pausa) |
 | `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | — | Claves de API. **`GEMINI_API_KEY` es obligatoria siempre** (embeddings) |
 | `API_MAX_RETRIES`, `API_RETRY_BASE_DELAY`, `API_RETRY_MAX_DELAY`, `API_REQUEST_TIMEOUT` | `6`, `1.0`, `45.0`, `60.0` | Reintentos con backoff ante 429/5xx/timeouts |
@@ -215,6 +215,14 @@ Todas las variables están documentadas en `.env.example`; las credenciales se l
 | `TOP_K` / `CANDIDATE_POOL` / `RRF_K` | `5` / `10` / `60` | Top final, candidatos por rama y constante `k` de RRF |
 | `GENERATION_PROMPT` / `JUDGE_PROMPT` | `generation_v1` / `judge_groundedness_v1` | Prompts YAML a usar |
 | `CHROMA_DIR` | `data/chroma` | Directorio del índice persistido |
+
+**Configuración mínima por proveedor** (elegí un bloque y completá solo su clave; `GEMINI_API_KEY` es siempre obligatoria para embeddings):
+
+- **Groq (default)**: `LLM_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-120b`, `GROQ_API_KEY=...`; juez `JUDGE_PROVIDER=groq`, `JUDGE_MODEL=qwen/qwen3.8-27b`.
+- **Gemini**: `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.8-flash`, `GEMINI_API_KEY=...`; para el juez, comentá `JUDGE_PROVIDER`/`JUDGE_MODEL` (usará el mismo Gemini) o configurá otro proveedor con su clave. El free tier de Gemini es muy bajo para una corrida completa de evals.
+- **OpenRouter**: `LLM_PROVIDER=openrouter`, `LLM_MODEL=openrouter/free`, `OPENROUTER_API_KEY=...`; mismo criterio para el juez.
+
+> Los valores de ejemplo de `.env.example` están vacíos a propósito: si falta una clave o quedó un placeholder, la app falla al inicio con un mensaje claro en vez de intentar autenticarse.
 
 > **Nota sobre free tiers** (límites verificados en este entorno): una corrida completa de
 > evals hace ~124 llamadas (31 preguntas × 2 estrategias × [generación + juez]) y los free
@@ -241,7 +249,7 @@ Todas las variables están documentadas en `.env.example`; las credenciales se l
 > - cambiar a otro modelo con cupo separado: `LLM_MODEL=openai/gpt-oss-20b` (el juez sigue
 >   en `qwen/qwen3.8-27b`), por ejemplo `LLM_MODEL=openai/gpt-oss-20b python evals/runner.py --strategy section --top-k 5`;
 > - cambiar de proveedor (`LLM_PROVIDER=gemini` u `openrouter`);
-> - evaluar solo retrieval sin LLM: `python evals/runner.py --strategy all --top-k 5 --skip-generation`;
+> - evaluar solo retrieval sin LLM: `python evals/runner.py --strategy all --top-k 5 --skip-generation --output-dir /tmp/nubbix_evals`;
 > - o esperar el reset que indica el mensaje (en Groq, hasta 24 h para el RPD).
 >
 > **Si aparece `ResolutionImpossible`**: es la versión de Python (ver nota arriba); usar
@@ -343,10 +351,11 @@ python evals/runner.py --strategy section --top-k 5
 python evals/runner.py --strategy all --top-k 5
 
 # Solo retrieval (rápido, sin llamadas al LLM ni al juez)
-python evals/runner.py --strategy all --top-k 5 --skip-generation
+# --output-dir evita pisar los resultados completos de evals/results/
+python evals/runner.py --strategy all --top-k 5 --skip-generation --output-dir /tmp/nubbix_evals
 
-# Smoke test con las primeras N preguntas
-python evals/runner.py --strategy section --top-k 5 --limit 5
+# Smoke test con las primeras N preguntas (también a un directorio temporal)
+python evals/runner.py --strategy section --top-k 5 --limit 5 --output-dir /tmp/nubbix_evals
 
 # Juez con un modelo separado del de generación y pausa entre preguntas (free tier)
 python evals/runner.py --strategy all --top-k 5 \
@@ -359,8 +368,11 @@ python evals/runner.py --strategy all --top-k 5 \
 > `--delay` permiten sobrescribirlos. Si el modelo de generación agotó su cuota diaria,
 > cambiá `LLM_MODEL` (ej. `openai/gpt-oss-20b`) o usá otro proveedor.
 
-Los resultados se imprimen en consola y se guardan en
-`evals/results/{strategy}_top{k}.json` y `evals/results/comparison_top{k}.md`.
+Los resultados se imprimen en consola y se guardan en `evals/results/`:
+
+- `--strategy all` (corrida completa): `{strategy}_top{k}.json` por estrategia y `comparison_top{k}.md`.
+- `--strategy fixed|section`: solo `{strategy}_top{k}.json`; no se genera tabla comparativa para no sobrescribir la de la corrida completa.
+- `--limit N` y `--skip-generation` agregan sufijos al nombre (`_limitN`, `_retrieval`) para no pisar los resultados completos. Para smoke tests conviene además usar `--output-dir /tmp/nubbix_evals`.
 
 ---
 
@@ -478,10 +490,13 @@ robustez ante consultas con sinónimos o jerga.
   JSON no es válido.
 - **Validación de citas** (`src/generation.py`): `cited_chunks` se filtra contra los
   `chunk_id` realmente recuperados (una cita inventada por el LLM se descarta). Si el
-  modelo respondió sin citar ningún ID válido, se asocian los chunks del contexto. Si
-  `answerable=false`, `chunks_related` queda vacío. Si algún chunk citado no aparece escrito
-  en el texto de la respuesta, se anexa `[chunk_id]` al final para que la cita sea siempre
-  visible en `system_answer`.
+  modelo respondió sin citar ningún ID válido, se reintenta con un recordatorio de los IDs
+  disponibles; si aun así no cita, **no se inventan citas**: se conservan solo las citas
+  válidas que aparezcan en el texto, se eliminan los IDs inválidos y `chunks_related` puede
+  quedar vacío (el juez lo penaliza como respuesta no grounded). Si `answerable=false`,
+  `chunks_related` queda vacío. Si algún chunk citado no aparece escrito en el texto de la
+  respuesta, se anexa `[chunk_id]` al final para que la cita sea siempre visible en
+  `system_answer`.
 - Cada chunk en el contexto se presenta con su `chunk_id`, documento y sección para que el
   LLM pueda citarlo correctamente.
 
@@ -493,8 +508,9 @@ robustez ante consultas con sinónimos o jerga.
   que informa el proveedor (`retry-after` / "retry in Xs").
 - **Manejo de errores básico**: pregunta vacía → error claro y exit code ≠ 0; estrategia
   inválida → mensaje con opciones; colección inexistente → indica el comando de ingesta;
-  falta de API key → error explícito al inicio (`config.validate_*`); fallo del LLM tras
-  agotar reintentos → error legible por stderr, sin stacktrace crudo.
+  falta de API key o placeholder de `.env.example` → error explícito al inicio
+  (`config.validate_*`); fallo del LLM o de los embeddings de la consulta tras agotar
+  reintentos → error legible por stderr, sin stacktrace crudo.
 - **Reproducibilidad**: dependencias en `requirements.txt`, parámetros por `.env`,
   ingesta idempotente desde cero, `data/chroma/`, `.env` y `.venv` fuera de Git.
 
